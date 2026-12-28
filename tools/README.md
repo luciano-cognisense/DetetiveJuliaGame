@@ -1,0 +1,62 @@
+# Ferramentas do jogo
+
+Tudo o que é visual é massinha gerada por código, e todo som é sintetizado. Dá para ajustar uma forma, cor ou som e gerar de novo.
+
+| O que | Comando (a partir da raiz) |
+| --- | --- |
+| Modelos 3D (`game/models/*.glb`) | `python3 tools/clay/models.py [nome ...]` |
+| Relevo da massa (digitais, dedadas) | `python3 tools/clay/textures.py` |
+| Fotos em 3D para cartões, ícones e pistas | `cd game && godot --path . -s ../tools/clay/shoot_cards.gd [--only=icon,clue_1]` |
+| Botões, textos, diálogos, cartões e ícones | `python3 tools/clay/gui.py [buttons labels others cards icons collection casebook notices wall]` |
+| Logo (`textures/gui/others/GameLogo.png`) | passos descritos no começo de `tools/clay/logo.py` |
+| Sons e músicas | `python3 tools/clay/sounds.py [nomes]` (precisa do ffmpeg) |
+| Fotos das telas, para conferir | `cd game && godot --path . -s ../tools/clay/shoot_screens.gd [--only=splash,level_2]` |
+| Teste das fases | `cd game && godot_headless --path . -s ../tools/tests/solve_levels.gd [--stage=1]` |
+| Teste das telas, do início à última fase pronta | `cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd` |
+
+Dependências do Python: `numpy scipy pillow scikit-image fast-simplification`. Godot 3.5.3.
+A fonte Titan One (`tools/clay/fonts`) usa a licença OFL.
+
+## O que está pronto
+
+`LevelService.READY` diz quantas fases de cada mundo dá para jogar. O resto aparece trancado, com a placa "Em breve".
+As fases, os modelos e os sons dos mundos 2 a 4 ainda são os do jogo base e ficam fora do APK pelo `exclude_filter`
+de `game/export_presets.cfg`. Ao abrir um mundo, tire os arquivos dele dessa lista.
+
+## Gerar o APK
+
+1. `cd game && godot_headless --path . --export "Android (APK)" /tmp/detetive.apk` gera o arquivo sem assinatura.
+2. `zipalign -f -p 4 /tmp/detetive.apk /tmp/alinhado.apk`
+3. `apksigner sign --ks <chave> --ks-key-alias detetivejulia --min-sdk-version 19 --out DetetiveJulia.apk /tmp/alinhado.apk`
+
+A chave e a senha nunca entram no repositório. Aumente `version/code` a cada versão.
+
+## Como a fase 3D funciona
+
+As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica as regras sobre elas, invisíveis, e
+`scripts/clay/Level3D.gd` monta e sincroniza a maquete 3D. Para mudar uma fase, edite a cena 2D normalmente.
+
+- `ClayKit.gd` guarda o visual e os climas de cada mundo (`STAGES`, `NIGHT`).
+- `Scenery.gd` sorteia onde cada enfeite fica (`SETS`). O sorteio é fixo por fase e recusa lugares que esconderiam o tabuleiro.
+  Enfeite não pode parecer obstáculo: os blocos de montar são obstáculos, então não aparecem como enfeite.
+- `Ambience.gd` cuida do que está no ar, como o pó de sono.
+- `tools/clay/room.py` modela o quarto e os objetos da história, `props.py` as peças de fase e `julia.py` a Júlia.
+
+## História, pistas e armário
+
+- `Casebook.gd` lista as cenas (`SCENES`) e as pistas (`CLUES`: fase e casa de cada uma).
+- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. `CasebookScreen.gd` é o caderno: mostra as pistas e repete as cenas.
+- `Room.gd` monta o quarto em 3D usado na tela inicial, no armário, nos cartões e nas cenas.
+- `Wardrobe.gd` lista as roupas e os objetos (`ITEMS`), ganhos por medalha de ouro ou achados numa fase.
+
+## Limite de passos e coisas escondidas
+
+- `LevelService.step_limit()`: o dobro do ouro, ou prata + 3 onde o dobro ficaria curto. O último passo ainda pode vencer.
+- A pista some da fase ao ser tocada, mas só entra no save quando a fase é vencida.
+- Ao mudar uma fase ou a casa de uma pista, rode `solve_levels.gd`: ele confere que ela fica fora do caminho do ouro e que
+  dá para pegá-la e vencer com pelo menos 2 passos de sobra.
+
+## Botões e sons
+
+O jogo não depende do botão voltar do celular: toda tela tem o seu botão. `ScreenFrame.corner()` encosta um botão no canto de
+cima em qualquer proporção. `Sound.gd` toca tudo e dá som sozinho a todo `TouchScreenButton`; `LevelSound.gd` escolhe os sons da fase.

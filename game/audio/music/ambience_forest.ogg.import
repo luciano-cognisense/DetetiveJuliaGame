@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/ambience_forest.ogg-0e6d5083a1d4df388986c85190287229.oggstr"
+
+[deps]
+
+source_file="res://audio/music/ambience_forest.ogg"
+dest_files=[ "res://.import/ambience_forest.ogg-0e6d5083a1d4df388986c85190287229.oggstr" ]
+
+[params]
+
+loop=true
+loop_offset=0

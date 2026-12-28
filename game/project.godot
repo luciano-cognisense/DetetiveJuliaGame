@@ -1,0 +1,61 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=4
+
+_global_script_classes=[  ]
+_global_script_class_icons={
+}
+
+[application]
+
+config/name="Detetive Júlia"
+run/main_scene="res://scenes/screens/DeveloperScreen.tscn"
+boot_splash/image="res://splash.png"
+boot_splash/bg_color=Color( 0, 0, 0, 1 )
+config/icon="res://icon.png"
+config/quit_on_go_back=false
+
+[autoload]
+
+GlobalService="*res://scripts/services/GlobalService.gd"
+DataService="*res://scripts/services/DataService.gd"
+Sound="*res://scripts/services/Sound.gd"
+ScreenFrame="*res://scripts/clay/ScreenFrame.gd"
+ClayKit="*res://scripts/clay/ClayKit.gd"
+Wardrobe="*res://scripts/clay/Wardrobe.gd"
+Casebook="*res://scripts/clay/Casebook.gd"
+LevelService="*res://scripts/services/LevelService.gd"
+
+[debug]
+
+settings/fps/force_fps=60
+
+[display]
+
+window/size/width=800
+window/size/height=480
+window/size/resizable=false
+window/stretch/mode="2d"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PoolStringArray( "res://addons/swipe-detector/plugin.cfg" )
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+quality/shadows/filter_mode=2
+quality/shadows/filter_mode.mobile=2
+quality/filters/msaa=2
+quality/depth/hdr=false
+environment/default_environment="res://default_env.tres"

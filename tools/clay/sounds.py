@@ -1,0 +1,630 @@
+"""Gera os sons do jogo: efeitos, ambientes e músicas.
+
+    python3 tools/clay/sounds.py            # tudo
+    python3 tools/clay/sounds.py bump tap   # só os arquivos que começam com esses nomes
+
+Tudo é sintetizado aqui (numpy e scipy), sem gravações de terceiros. Os volumes já saem equilibrados entre si: o segundo
+valor de cada efeito é o pico em dBFS, e o das faixas longas é a sonoridade em LUFS. Precisa do ffmpeg.
+"""
+import os
+import re
+import subprocess
+import sys
+from multiprocessing import Pool
+
+import numpy as np
+from scipy.io import wavfile
+from scipy.signal import butter, sosfilt
+
+RATE = 44100
+HERE = os.path.dirname(os.path.abspath(__file__))
+AUDIO = os.path.join(HERE, "..", "..", "game", "audio")
+
+
+# ---------------------------------------------------------------- ferramentas
+
+def seconds(t):
+    return np.arange(int(t * RATE)) / RATE
+
+
+def noise(n, seed):
+    return np.random.default_rng(seed).standard_normal(n)
+
+
+def band(x, low, high, order=2):
+    sos = butter(order, [low, high], "band", fs=RATE, output="sos")
+    return sosfilt(sos, x)
+
+
+def low_pass(x, cut, order=2):
+    return sosfilt(butter(order, cut, fs=RATE, output="sos"), x)
+
+
+def attack(x, t=0.002):
+    n = max(2, int(t * RATE))
+    x = x.copy()
+    x[:n] *= np.linspace(0, 1, n)
+    return x
+
+
+def mix(length, *layers):
+    """Soma camadas (início em segundos, volume, som)."""
+    out = np.zeros(int(length * RATE))
+    for start, gain, x in layers:
+        i = int(start * RATE)
+        x = x[: len(out) - i]
+        out[i:i + len(x)] += gain * x
+    return out
+
+
+def glide(f0, f1, t, curve):
+    """Seno que desliza de f0 a f1."""
+    s = seconds(t)
+    f = f1 + (f0 - f1) * np.exp(-s * curve)
+    return np.sin(2 * np.pi * np.cumsum(f) / RATE)
+
+
+def thud(f0=260, f1=110, t=0.16, decay=26, seed=1, soft=1500):
+    """O corpo de todo som de massinha: um baque fofo com um pouco de textura."""
+    s = seconds(t)
+    body = glide(f0, f1, t, 38) * np.exp(-s * decay)
+    dough = low_pass(noise(len(s), seed), soft) * np.exp(-s * decay * 2.2)
+    return attack(body + 0.9 * dough)
+
+
+def modes(freqs, decays, gains, t):
+    s = seconds(t)
+    return attack(sum(g * np.sin(2 * np.pi * f * s + i) * np.exp(-s * d) for i, (f, d, g) in enumerate(zip(freqs, decays, gains))), 0.001)
+
+
+def pop(f0, f1, t=0.09, decay=38):
+    s = seconds(t)
+    f = f0 + (f1 - f0) * (s / t) ** 0.6
+    return attack(np.sin(2 * np.pi * np.cumsum(f) / RATE) * np.exp(-s * decay), 0.003)
+
+
+def squish(t, low, high, seed, wobble=17):
+    """Massinha sendo apertada: ruído que muda de cor, com grãos."""
+    s = seconds(t)
+    x = noise(len(s), seed)
+    a, b = band(x, low, low * 2.2), band(x, high / 2.2, high)
+    w = s / t
+    grain = 0.65 + 0.35 * np.sin(2 * np.pi * wobble * s + 2 * np.sin(9 * s))
+    return (a * (1 - w) + b * w) * np.sin(np.pi * w) ** 0.8 * grain
+
+
+def loop_noise(t, shape, seed):
+    """Ruído sem emenda: desenhado no espectro, então o fim continua no começo."""
+    n = int(t * RATE)
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    rng = np.random.default_rng(seed)
+    x = np.fft.irfft(shape(np.maximum(f, 1.0)) * np.exp(2j * np.pi * rng.random(len(f))), n)
+    return x / x.std()
+
+
+def hill(center, width):
+    """Morro no espectro, com a largura em oitavas."""
+    return lambda f: np.exp(-0.5 * (np.log2(f / center) / width) ** 2) / np.sqrt(f)
+
+
+def wander(t, speed, seed, floor=0.0):
+    """Curva lenta entre floor e 1, também sem emenda."""
+    n = int(t * RATE)
+    rng = np.random.default_rng(seed)
+    s = np.arange(n) / n
+    count = max(2, int(t * speed))
+    x = sum(np.sin(2 * np.pi * (k * s + rng.random())) / k ** 0.5 for k in range(1, count + 1))
+    x = (x - x.min()) / (x.max() - x.min())
+    return floor + (1 - floor) * x
+
+
+# ---------------------------------------------------------------- efeitos
+
+# Timbre de cada mundo: blocos de brinquedo, pedra, cristal e areia (no deserto os blocos são baús de madeira)
+KNOCK = {
+    1: ([392, 705, 1190, 1930], [42, 54, 70, 95], [0.55, 0.45, 0.30, 0.16]),
+    2: ([340, 610, 1010, 1630], [46, 58, 74, 95], [0.55, 0.50, 0.35, 0.18]),
+    3: ([1175, 1865, 2960, 4430], [9, 12, 17, 24], [0.34, 0.26, 0.16, 0.08]),
+    4: ([260, 470, 800, 1250], [60, 72, 90, 110], [0.40, 0.35, 0.22, 0.10])}
+WOOD = ([210, 455, 790, 1290], [30, 40, 55, 75], [0.55, 0.50, 0.32, 0.16])
+
+
+def bump(world, take):
+    k = 1.0 + 0.05 * (take - 1)
+    freqs, decays, gains = KNOCK[world]
+    length = 0.5 if world == 3 else 0.26
+    ring = modes([f * k for f in freqs], decays, gains, length)
+    crumbs = []
+    rng = np.random.default_rng(world * 10 + take)
+    for i in range(6):
+        size = rng.uniform(0.6, 1.4)
+        tick = modes([freqs[1] * size * 1.6], [170], [1.0], 0.03)
+        crumbs.append((0.05 + 0.024 * i + rng.uniform(0, 0.02), 0.10 * (1 - i / 7), tick))
+    grit = band(noise(int(0.12 * RATE), take), 900, 5200) * np.exp(-seconds(0.12) * 60) if world == 4 else np.zeros(10)
+    return mix(length, (0, 0.62, thud(520 * k, 215 * k, 0.16, 30, take, 2600)), (0, 1.15, ring), (0, 0.6, grit), *crumbs)
+
+
+def push(world):
+    """Tranco do bloco saindo do lugar."""
+    freqs, decays, gains = WOOD if world == 4 else KNOCK[world]
+    ring = modes([f * 0.82 for f in freqs], decays, gains, 0.3)
+    return mix(0.34, (0, 0.6, thud(400, 170, 0.2, 24, 7, 2200)), (0, 1.1, ring), (0.03, 0.30, squish(0.26, 350, 1500, 8)))
+
+
+def slide(world):
+    """A Júlia escorregando: laço de 2 s com o giro dele no volume."""
+    t = 2.0
+    s = seconds(t)
+    turn = 0.80 + 0.20 * np.sin(2 * np.pi * 2.0 * s)
+    if world == 1:
+        # Meias no assoalho, com o pó de sono fazendo um brilhinho agudo
+        x = loop_noise(t, hill(1250, 0.65), 11) + 0.22 * loop_noise(t, hill(5600, 0.12), 12) * wander(t, 9, 10, 0.2)
+    elif world == 2:
+        x = loop_noise(t, hill(1050, 0.70), 13) * wander(t, 14, 14, 0.55)
+    elif world == 3:
+        x = loop_noise(t, hill(1700, 0.70), 15) + 0.45 * loop_noise(t, hill(3520, 0.05), 16) + 0.3 * loop_noise(t, hill(2350, 0.04), 17)
+    else:
+        grains = np.abs(loop_noise(t, hill(60, 0.8), 18)) ** 1.5
+        x = loop_noise(t, hill(3300, 0.65), 19) * (0.35 + 0.5 * grains / grains.max() * 2)
+    return x * turn
+
+
+def drag():
+    t = 2.0
+    rub = np.abs(loop_noise(t, hill(26, 0.7), 21))
+    return (loop_noise(t, hill(620, 0.75), 22) + 0.4 * loop_noise(t, hill(1500, 0.5), 23)) * (0.4 + 0.6 * rub / rub.max())
+
+
+def step(kind):
+    """Pisada na tábua do quarto, no mato ou no cascalho de cristal."""
+    s = seconds(0.12)
+    low, high = {"room": (350, 1600), "grass": (1500, 6500), "crystal": (1800, 7500)}[kind]
+    crunch = band(noise(len(s), 31), low, high) * np.exp(-s * 38) * (0.6 + 0.4 * np.abs(band(noise(len(s), 32), 30, 160)) / 0.1).clip(0, 1.6)
+    layers = [(0, 0.45, thud(420, 240, 0.12, 40, 33, 2200)), (0.004, 1.1, attack(crunch))]
+    if kind == "crystal":
+        layers.append((0.01, 0.16, modes([2093, 3136], [26, 34], [1, 0.6], 0.16)))
+    return mix(0.18, *layers)
+
+
+def hole_in():
+    s = seconds(0.34)
+    gulp = np.sin(2 * np.pi * np.cumsum(760 * np.exp(-s * 5.2) + 130) / RATE) * np.sin(np.pi * np.minimum(s / 0.34, 1)) ** 0.7
+    return mix(0.5, (0, 0.75, gulp), (0, 0.35, squish(0.30, 500, 1400, 41)), (0.30, 0.9, pop(330, 150, 0.12, 26)))
+
+
+def hole_out():
+    s = seconds(0.26)
+    rise = np.sin(2 * np.pi * np.cumsum(190 + 620 * (s / 0.26) ** 2) / RATE) * np.sin(np.pi * s / 0.26) ** 0.8
+    return mix(0.5, (0, 0.6, rise), (0, 0.25, squish(0.24, 400, 2200, 42)), (0.22, 1.0, pop(420, 980, 0.13, 26)))
+
+
+def wind():
+    """Cata-vento: um sopro com as pás batendo."""
+    s = seconds(0.62)
+    shape = np.sin(np.pi * (s / 0.62) ** 0.6) ** 1.4
+    x = noise(len(s), 51)
+    air = band(x, 500, 1300) * (1 - s / 0.62) + band(x, 1100, 3000) * (s / 0.62)
+    blades = 0.62 + 0.38 * np.sin(2 * np.pi * np.cumsum(30 - 22 * s) / RATE)
+    return air * shape * blades
+
+
+def tap(low=False):
+    k = 0.72 if low else 1.0
+    return mix(0.14, (0, 0.9, pop(520 * k, (400 if low else 860) * k, 0.10, 40)), (0, 0.4, thud(300, 170, 0.07, 60, 61, 2600)))
+
+
+def swipe():
+    """Seta que entra na fila."""
+    return mix(0.07, (0, 1.0, pop(900, 1250, 0.05, 75)), (0, 0.25, thud(400, 260, 0.04, 90, 62, 3000)))
+
+
+def blocked():
+    """Não dá para ir por aí, ou ainda está trancado."""
+    one = mix(0.14, (0, 0.8, pop(560, 400, 0.12, 30)), (0, 0.4, thud(380, 230, 0.12, 38, 63, 1800)))
+    return mix(0.30, (0, 1.0, one), (0.12, 0.8, one))
+
+
+def wear_on():
+    return mix(0.75, (0, 0.55, squish(0.20, 500, 2600, 71)), (0.15, 0.9, pop(420, 900, 0.12, 28)),
+               *[(0.22 + 0.06 * i, 0.22, note(f, 0.5, "bell")) for i, f in enumerate((note_hz("F#5"), note_hz("A5"), note_hz("D6")))])
+
+
+def wear_off():
+    return mix(0.34, (0, 0.4, squish(0.16, 1400, 500, 72)), (0.10, 0.9, pop(760, 330, 0.14, 26)))
+
+
+def assemble():
+    """As peças da fase caindo no lugar."""
+    rng = np.random.default_rng(81)
+    layers = []
+    for i in range(20):
+        start = 0.10 + 1.45 * (i / 19) ** 0.85 + rng.uniform(-0.02, 0.02)
+        k = rng.uniform(0.85, 1.55)
+        layers.append((start, rng.uniform(0.35, 0.75), thud(520 * k, 250 * k, 0.12, 36, 82 + i, 2600)))
+        layers.append((start, 0.22, pop(430 * k, 620 * k, 0.06, 55)))
+    return mix(2.0, *layers)
+
+
+def medal(kind):
+    """Caso resolvido: três notas curiosas em menor que se abrem em maior. Só o ouro ganha o final inteiro."""
+    tune = {"Bronze": [(0, "D4", "A4 D5"), (0.20, "A3", "C#5 E5"), (0.44, "D4", "F#5 A5")],
+            "Silver": [(0, "D4", "A4 D5"), (0.18, "F4", "A4 F5"), (0.36, "A3", "C#5 E5"), (0.66, "D4", "F#5 A5 D6")],
+            "Gold": [(0, "D4", "A4 D5"), (0.18, "F4", "A4 F5"), (0.36, "A3", "C#5 E5"), (0.60, "G4", "B4 G5"), (0.78, "A4", "C#5 A5"), (1.08, "D3 D4", "F#5 A5 D6")]}[kind]
+    layers = [(0, 0.45, mix(0.24, (0, 1.0, pop(380, 760, 0.10, 30)), (0.07, 0.8, pop(620, 1200, 0.10, 34))))]
+    for start, bass, chord in tune:
+        layers += [(0.16 + start, 0.42, note(note_hz(n), 1.6, "marimba")) for n in bass.split()]
+        layers += [(0.16 + start + 0.012 * i, 0.22, note(note_hz(n), 1.8, "bell")) for i, n in enumerate(chord.split())]
+        layers.append((0.16 + start, 0.26, thud(260, 130, 0.10, 40, 95, 2600)))
+    if kind == "Gold":
+        for i, n in enumerate("A5 D6 F#6 A6 D7".split()):
+            layers.append((1.40 + 0.085 * i, 0.13, note(note_hz(n), 1.2, "bell")))
+    return fade_out(mix({"Bronze": 1.7, "Silver": 2.2, "Gold": 3.2}[kind], *layers), 0.5)
+
+
+def treasure():
+    """A Júlia acha uma pista ou uma peça escondida: a pergunta sobe e fica no ar."""
+    return fade_out(mix(1.0, (0, 0.6, pop(380, 1050, 0.14, 24)), *[(0.04 + 0.075 * i, 0.26, note(note_hz(n), 0.8, "bell")) for i, n in enumerate("D5 F5 G#5 D6".split())]), 0.3)
+
+
+def slide_away():
+    """Na cena de abertura, ela parte deslizando."""
+    s = seconds(1.3)
+    x = band(noise(len(s), 64), 900, 3600) * np.sin(np.pi * (s / 1.3) ** 0.5) ** 1.3
+    return mix(1.4, (0, 0.6, x), (0, 0.7, pop(300, 1300, 0.30, 9)))
+
+
+def title():
+    """O letreiro aparecendo."""
+    return fade_out(mix(1.2, (0, 0.5, pop(420, 860, 0.13, 26)), (0.02, 0.20, note(note_hz("D6"), 1.0, "bell")), (0.11, 0.18, note(note_hz("A6"), 1.0, "bell"))), 0.4)
+
+
+def new_item():
+    return fade_out(mix(1.4, *[(0.085 * i, 0.3, note(note_hz(n), 1.2, "bell")) for i, n in enumerate("D5 F#5 A5 D6".split())],
+                        (0, 0.5, pop(420, 980, 0.13, 26))), 0.4)
+
+
+def lose():
+    """Acabaram os movimentos: três notas que descem e murcham, sem drama."""
+    layers = [(0.17 * i, 0.5, note(note_hz(n), 1.1, "marimba")) for i, n in enumerate("A4 F4 D4".split())]
+    return fade_out(mix(1.6, *layers, (0.52, 0.42, pop(420, 150, 0.34, 9)), (0.52, 0.30, squish(0.30, 1500, 350, 97))), 0.5)
+
+
+def fade_out(x, t):
+    n = int(t * RATE)
+    x = x.copy()
+    x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 2
+    return x
+
+
+# ---------------------------------------------------------------- músicas das fases
+
+STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+
+
+def note_hz(name):
+    letter, sign, octave = re.match(r"([A-G])([b#]?)(\d)", name).groups()
+    return 440.0 * 2 ** ((STEPS[letter] + {"b": -1, "#": 1, "": 0}[sign] + 12 * (int(octave) + 1) - 69) / 12)
+
+
+def note(f, t, voice):
+    s = seconds(t)
+    if voice == "bell":
+        x = np.sin(2 * np.pi * f * s) * np.exp(-s * 3.6) + 0.22 * np.sin(2 * np.pi * f * 2.0 * s) * np.exp(-s * 6) + 0.10 * np.sin(2 * np.pi * f * 4.07 * s) * np.exp(-s * 14)
+    elif voice == "marimba":
+        x = np.sin(2 * np.pi * f * s) * np.exp(-s * 5.5) + 0.28 * np.sin(2 * np.pi * f * 3.93 * s) * np.exp(-s * 20) + 0.08 * np.sin(2 * np.pi * f * 9.2 * s) * np.exp(-s * 50)
+    elif voice == "kalimba":
+        x = np.sin(2 * np.pi * f * s) * np.exp(-s * 4.2) + 0.16 * np.sin(2 * np.pi * f * 2 * s) * np.exp(-s * 7) + 0.12 * np.sin(2 * np.pi * f * 5.4 * s) * np.exp(-s * 34)
+        x[:600] += 0.05 * low_pass(noise(600, 5), 3000)
+    elif voice == "string":
+        # Corda dedilhada macia: harmônicos que se apagam em ritmos diferentes
+        x = sum(np.sin(2 * np.pi * f * k * s) * np.exp(-s * (2.6 + 1.5 * k)) * np.sin(np.pi * k * 0.23) / k ** 1.3 for k in range(1, 9))
+    else:
+        raise ValueError(voice)
+    x = attack(x, 0.004)
+    n = min(len(x), int(0.06 * RATE))
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
+class Song:
+    """Faixa em laço: o que passa do fim entra de novo pelo começo, então não há emenda."""
+
+    def __init__(self, bpm, beats):
+        self.beat = 60.0 / bpm
+        self.n = int(round(beats * self.beat * RATE))
+        self.beats = beats
+        self.dry = np.zeros((self.n, 2))
+
+    def add(self, beat, x, gain, pan=0.0):
+        i = (int(beat * self.beat * RATE) + np.arange(len(x))) % self.n
+        # Uma nota nunca dura mais que a faixa, então os índices não se repetem
+        self.dry[i, 0] += x * gain * np.cos((pan + 1) * np.pi / 4)
+        self.dry[i, 1] += x * gain * np.sin((pan + 1) * np.pi / 4)
+
+    def tune(self, start, text, voice, gain, pan=0.0, shift=1.0, seed=0):
+        """"Eb5:1.5 -:0.5 C5" = nota:tempos; "-" é pausa."""
+        rng = np.random.default_rng(seed)
+        for token in text.split():
+            name, _, length = token.partition(":")
+            length = float(length or 1)
+            if name != "-":
+                self.add(start + rng.uniform(0, 0.02), note(note_hz(name) * shift, 2.6, voice), gain * rng.uniform(0.82, 1.0), pan)
+            start += length
+        return start
+
+    def pad(self, start, beats, names, gain):
+        """Acorde de fundo, bem macio, que entra e sai devagar."""
+        t = (beats + 1.5) * self.beat
+        s = seconds(t)
+        shape = np.sin(np.pi * np.minimum(s / t, 1)) ** 0.8
+        for i, name in enumerate(names.split()):
+            f = note_hz(name)
+            for side, detune in ((-0.6, 0.9985), (0.6, 1.0015)):
+                x = np.sin(2 * np.pi * f * detune * s) + 0.25 * np.sin(4 * np.pi * f * detune * s + i)
+                self.add(start, x * shape, gain, side)
+
+    def render(self, room, wet, echo=None):
+        """room: duração da reverberação; echo: (tempos, volume)."""
+        out = self.dry
+        if echo:
+            delay = int(echo[0] * self.beat * RATE)
+            out = out + sum(np.roll(self.dry[:, ::-1] if k % 2 else self.dry, delay * k, 0) * echo[1] ** k for k in (1, 2, 3))
+        s = seconds(room)
+        reply = np.zeros_like(out)
+        for side in (0, 1):
+            tail = low_pass(noise(len(s), 100 + side), 3800) * np.exp(-s * 6.9 / room) * np.minimum(s / 0.02, 1)
+            tail /= np.sqrt((tail ** 2).sum())
+            reply[:len(tail), side] = tail
+        return out + wet * np.fft.irfft(np.fft.rfft(out, axis=0) * np.fft.rfft(reply, axis=0), self.n, axis=0)
+
+
+def snap(seed):
+    """Estalo de dedos."""
+    return mix(0.09, (0, 0.8, band(noise(1500, seed), 1500, 5200) * np.exp(-np.arange(1500) / 260)), (0, 0.5, pop(1500, 1100, 0.05, 90)))
+
+
+# Baixo que anda na ponta dos pés: um compasso de quatro tempos para cada acorde
+SNEAK = {"Dm": "D3:1 A3:.67 G#3:.33 A3:1 F3:1", "Gm": "G2:1 D3:.67 C#3:.33 D3:1 Bb2:1", "A7": "A2:1 E3:.67 D#3:.33 E3:1 C#3:1", "Bb": "Bb2:1 F3:.67 E3:.33 F3:1 D3:1"}
+CHORDS = {"Dm": "F4 A4 D5", "Gm": "G4 Bb4 D5", "A7": "G4 C#5 E5", "Bb": "F4 Bb4 D5"}
+
+
+def sneak(song, chords, seed, snaps=True):
+    """Acompanhamento de detetive: o baixo dedilhado, os acordes no contratempo e os estalos."""
+    for bar, name in enumerate(chords.split()):
+        song.tune(bar * 4, SNEAK[name], "string", 0.34, -0.15, seed=seed + bar)
+        for beat in (1.67, 3.67):
+            for i, n in enumerate(CHORDS[name].split()):
+                song.add(bar * 4 + beat, note(note_hz(n), 0.35, "marimba"), 0.07, 0.35 - 0.2 * i)
+        if snaps:
+            for beat in (1, 3):
+                song.add(bar * 4 + beat, snap(seed * 50 + bar * 4 + beat), 0.060, 0.3)
+
+
+def music_room():
+    """Mundo 1: na ponta dos pés pelo quarto, de noite. Escuta quem fica pensando na fase, então respira bastante."""
+    song = Song(92, 96)
+    sneak(song, "Dm Dm Gm Dm A7 A7 Dm A7 Dm Dm Gm Dm Bb A7 Dm Dm Gm Gm Dm Dm A7 Bb Dm A7", 200)
+    a = "-:1 A4:.67 D5:.33 F5:1 E5:1 -:.67 D5:.33 C#5:.67 D5:.33 A4:2 -:1 Bb4:.67 D5:.33 G5:1 F5:1 -:.67 E5:.33 D5:.67 E5:.33 F5:2"
+    b = "-:1 E5:.67 G5:.33 Bb5:1 A5:1 -:.67 G5:.33 E5:.67 C#5:.33 A4:2 -:1 D5:.67 E5:.33 F5:1 A5:1 G#5:.67 A5:.33 E5:3"
+    c = "-:1 D5:.67 F5:.33 Bb5:1 A5:1 -:.67 G5:.33 E5:.67 C#5:.33 E5:2 D5:3 -:5"
+    d = "G5:1.67 F5:.33 D5:2 Bb4:1.67 D5:.33 G4:2 A4:1.67 D5:.33 F5:2 E5:1.67 D5:.33 A4:2"
+    e = "-:1 C#5:.67 E5:.33 G5:1 E5:1 -:.67 D5:.33 F5:.67 Bb5:.33 A5:2 D5:2 A4:2 C#5:3 -:1"
+    song.tune(0, a, "marimba", 0.24, 0.15, seed=1)
+    song.tune(16, b, "marimba", 0.24, 0.15, seed=2)
+    song.tune(32, a, "bell", 0.19, 0.2, seed=3)
+    song.tune(48, c, "bell", 0.19, 0.2, seed=4)
+    song.tune(64, d, "kalimba", 0.26, 0.1, seed=5)
+    song.tune(80, e, "kalimba", 0.26, 0.1, seed=6)
+    return song.render(1.6, 0.26, (1.0, 0.16))
+
+
+def music_forest():
+    song = Song(96, 72)
+    chords = ["Ab3 C4 Eb4", "Db3 F4 Ab4", "Bb3 Db4 F4", "Eb3 G4 Bb4", "Ab3 C4 Eb4", "F3 Ab3 C4"]
+    a = "Eb5:1 -:0.5 Ab4:0.5 C5:1 Db5:1.5 C5:0.5 Ab4:1 Bb4:1 F4:1 Bb4:1 G4:2 -:1 C5:1 Bb4:0.5 C5:0.5 Eb5:1 Ab4:2 -:1"
+    b = "C5:0.5 Db5:0.5 Eb5:1 C5:1 F5:2 Db5:1 Bb4:0.5 C5:0.5 Db5:1 Bb4:1 Eb5:2 -:1 Eb5:1 C5:1 Ab4:1 F4:2 -:1"
+    c = "Ab5:1.5 Eb5:0.5 C5:1 F5:1.5 Db5:0.5 Ab4:1 Db5:1 Bb4:1 F4:1 G4:2 Bb4:1 Ab4:3 -:3"
+    for part, text in enumerate([a, b, a, c]):
+        song.tune(part * 18, text, "kalimba", 0.30, 0.12, seed=part)
+    for bar in range(24):
+        low, mid, high = chords[bar % 6].split()
+        song.tune(bar * 3, "%s:1 %s:1 %s:1" % (low, mid, high), "marimba", 0.15, -0.28, seed=40 + bar)
+        for beat, k in ((1, 1.0), (2, 0.8)):
+            song.add(bar * 3 + beat, band(noise(1800, bar * 3 + beat), 3000, 8000) * np.exp(-np.arange(1800) / 330), 0.020 * k, 0.4)
+    return song.render(1.4, 0.26)
+
+
+def music_cave():
+    song = Song(66, 56)
+    chords = ["F3 C4 Ab4", "Db3 Ab3 F4", "Bb2 F3 Db4", "C3 G3 Eb4"]
+    a = "C5:2 -:1 Ab4:1 F4:3 -:1 Db5:2 C5:1 Bb4:1 G4:3 -:1"
+    b = "F5:2 -:1 Eb5:1 Db5:2 Ab4:2 Bb4:1 Db5:1 F5:2 Eb5:3 -:1"
+    for part, text in enumerate([a, b, a]):
+        song.tune(part * 16, text, "bell", 0.26, 0.2, seed=part)
+    song.tune(48, "Ab4:2 C5:2 G4:3 -:1", "bell", 0.26, 0.2, seed=9)
+    for bar in range(14):
+        names = chords[bar % 4] if bar < 12 else ["F3 C4 Ab4", "C3 G3 Eb4"][bar - 12]
+        song.pad(bar * 4, 4, names, 0.05)
+        low, mid, high = names.split()
+        song.tune(bar * 4, "%s:1.5 %s:1 %s:1.5" % (low, high, mid), "kalimba", 0.13, -0.35, seed=60 + bar)
+    return song.render(3.6, 0.60, (1.5, 0.36))
+
+
+def music_desert():
+    song = Song(88, 64)
+    a = "F4:1 Gb4:0.5 A4:0.5 Bb4:1 A4:1 C5:1.5 Bb4:0.5 A4:2 Bb4:0.5 A4:0.5 Gb4:1 A4:1 Gb4:1 F4:3 -:1"
+    b = "C5:1 Db5:0.5 C5:0.5 Bb4:1 C5:1 Eb5:1.5 Db5:0.5 C5:2 Db5:0.5 C5:0.5 Bb4:1 A4:1 Gb4:1 A4:3 -:1"
+    for part, text in enumerate([a, b, a, "F5:1.5 Eb5:0.5 Db5:1 C5:1 Bb4:1 Db5:1 C5:2 A4:1 Bb4:0.5 A4:0.5 Gb4:2 F4:3 -:1"]):
+        song.tune(part * 16, text, "string", 0.34, 0.15, seed=part)
+    for bar in range(16):
+        root = ["F3", "F3", "Gb3", "F3"][bar % 4]
+        song.tune(bar * 4, "%s:1.5 C4:1 %s:1.5" % (root, root) if root == "F3" else "Gb3:1.5 Db4:1 Gb3:1.5", "string", 0.20, -0.3, seed=70 + bar)
+        # Tamborzinho de barro
+        for beat, tone, gain in ((0, 170, 0.16), (1.5, 300, 0.07), (2, 210, 0.11), (3, 300, 0.08), (3.5, 300, 0.05)):
+            song.add(bar * 4 + beat, thud(tone * 1.7, tone, 0.16, 26, 99), gain, -0.1)
+    return song.render(1.8, 0.28)
+
+
+def music_theme():
+    """Tela inicial: o tema da Júlia. Começa desconfiado, em ré menor, e a segunda parte abre em ré maior."""
+    song = Song(108, 96)
+    sneak(song, "Dm Dm Gm Gm A7 A7 Dm A7 Dm Dm Gm Gm A7 A7 Dm Dm", 100)
+    hook = "D5:.67 F5:.33 A5:1 G#5:.67 A5:.33 F5:1 D5:.67 F5:.33 A5:1 D6:1 -:1 Bb5:.67 A5:.33 G5:1 F5:.67 G5:.33 D5:1 Bb4:.67 D5:.33 G5:2 -:1"
+    ask = "C#5:.67 E5:.33 G5:1 F#5:.67 G5:.33 E5:1 A5:.67 G5:.33 E5:1 C#5:1 -:1 D5:1 -:.67 A4:.33 D5:1 F5:1 E5:3 -:1"
+    answer = "C#5:.67 E5:.33 G5:1 F#5:.67 G5:.33 E5:1 A5:.67 Bb5:.33 A5:1 G5:.67 E5:.33 C#5:1 D5:1 F5:1 A5:1 G#5:.67 A5:.33 D6:2 -:2"
+    for start, text, voice, gain, seed in ((0, hook, "marimba", 0.30, 1), (16, ask, "marimba", 0.30, 2), (32, hook, "bell", 0.21, 3), (48, answer, "bell", 0.21, 4)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    # Oito compassos de sol: a coragem dela
+    bass = ["D3:1 A3:1 F#3:1 A3:1", "G2:1 D3:1 B2:1 D3:1", "A2:1 E3:1 C#3:1 E3:1", "D3:1 A3:1 F#3:1 A3:1", "B2:1 F#3:1 D3:1 F#3:1", "G2:1 D3:1 B2:1 D3:1", "A2:1 E3:1 G3:1 E3:1", "A2:1 E3:.67 D#3:.33 E3:1 C#3:1"]
+    pads = ["F#4 A4 D5", "G4 B4 D5", "G4 C#5 E5", "F#4 A4 D5", "F#4 B4 D5", "G4 B4 D5", "G4 A4 E5", "G4 C#5 E5"]
+    for bar in range(8):
+        song.tune(64 + bar * 4, bass[bar], "string", 0.32, -0.15, seed=60 + bar)
+        song.pad(64 + bar * 4, 4, pads[bar], 0.022)
+        for beat in (1, 3):
+            song.add(64 + bar * 4 + beat, snap(900 + bar * 4 + beat), 0.055, 0.3)
+    song.tune(64, "F#5:1.67 A5:.33 D6:2 B5:1.67 A5:.33 G5:2 E5:1.67 G5:.33 C#6:1 B5:1 A5:3 -:1", "kalimba", 0.32, 0.1, seed=7)
+    song.tune(80, "D6:1.67 C#6:.33 B5:1 F#5:1 G5:1.67 A5:.33 B5:2 A5:1 G5:1 E5:1 C#5:1 E5:2 -:2", "kalimba", 0.32, 0.1, seed=8)
+    return song.render(1.7, 0.28, (1.0, 0.14))
+
+
+# ---------------------------------------------------------------- ambientes
+
+AMBIENCE = 40.0
+
+
+def scatter(t, count, seed, make, gap=0.0):
+    """Espalha sons curtos pela faixa, sem emenda."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(t * RATE))
+    for i in range(count):
+        start = (i + rng.uniform(gap, 1 - gap)) * t / count
+        x = make(rng) * rng.uniform(0.4, 1.0)
+        out[(int(start * RATE) + np.arange(len(x))) % len(out)] += x
+    return out
+
+
+def room(x, t, wet):
+    s = seconds(t)
+    tail = low_pass(noise(len(s), 200), 4200) * np.exp(-s * 6.9 / t)
+    tail /= np.sqrt((tail ** 2).sum())
+    return x + wet * np.fft.irfft(np.fft.rfft(x) * np.fft.rfft(tail, len(x)), len(x))
+
+
+def breeze(center, seed, whistle=0.0):
+    t = AMBIENCE
+    x = loop_noise(t, hill(center, 0.8), seed) * wander(t, 0.25, seed + 1, 0.25)
+    x += 0.6 * loop_noise(t, hill(center * 2.4, 0.5), seed + 2) * wander(t, 0.3, seed + 3) ** 2
+    if whistle:
+        x += whistle * loop_noise(t, hill(center * 1.9, 0.03), seed + 4) * wander(t, 0.2, seed + 5) ** 3
+    return x
+
+
+def bird(rng):
+    """Frase curta de passarinho."""
+    f = rng.uniform(2300, 3900)
+    parts = []
+    start = 0.0
+    kind = rng.integers(3)
+    for i in range(rng.integers(2, 5)):
+        t = rng.uniform(0.05, 0.13)
+        s = seconds(t)
+        sweep = [f * (1 + 0.22 * s / t), f * (1.2 - 0.3 * s / t), f * (1 + 0.05 * np.sin(2 * np.pi * 38 * s))][kind]
+        parts.append((start, 1.0, np.sin(2 * np.pi * np.cumsum(sweep) / RATE) * np.sin(np.pi * s / t) ** 2))
+        start += t + rng.uniform(0.04, 0.10)
+    return mix(start + 0.05, *parts)
+
+
+def cricket(rng):
+    f = rng.uniform(3900, 4700)
+    s = seconds(rng.uniform(0.7, 1.5))
+    t = len(s) / RATE
+    pulses = np.maximum(0, np.sin(2 * np.pi * 27 * s)) ** 2 * (np.sin(2 * np.pi * 3.2 * s) > -0.35)
+    return np.sin(2 * np.pi * f * s) * low_pass(pulses, 300) * np.sin(np.pi * s / t) ** 0.5
+
+
+def drip(rng):
+    f = rng.uniform(700, 1900)
+    s = seconds(0.09)
+    return attack(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.55 * s / 0.09)) / RATE) * np.exp(-s * 45))
+
+
+def ambience(kind):
+    t = AMBIENCE
+    if kind == "room":
+        # Casa dormindo: relógio, grilos lá fora e um sopro na janela
+        beats = np.zeros(int(t * RATE))
+        for i in range(int(t)):
+            tick = modes([1900 if i % 2 else 1500, 3900], [160, 230], [1.0, 0.5], 0.05)
+            start = int(i * RATE)
+            beats[start:start + len(tick)] += tick
+        return 0.4 * breeze(420, 300) + 0.30 * low_pass(scatter(t, 18, 321, cricket), 3500) + 1.1 * room(beats, 0.5, 0.3)
+    if kind == "forest":
+        return 0.55 * breeze(1500, 310) + 1.3 * room(scatter(t, 15, 311, bird), 0.9, 0.35)
+    if kind == "night":
+        return 0.5 * breeze(700, 320) + 0.75 * scatter(t, 26, 321, cricket)
+    if kind == "cave":
+        return 0.45 * loop_noise(t, hill(330, 0.6), 330) * wander(t, 0.2, 331, 0.5) + 2.6 * room(scatter(t, 24, 332, drip), 2.8, 0.75)
+    return breeze(850, 340, 0.12)
+
+
+# ---------------------------------------------------------------- saída
+
+EFFECTS = {
+    "swipe": (swipe, -15), "blocked": (blocked, -9), "tap": (tap, -9), "back": (lambda: tap(True), -9),
+    "wear_on": (wear_on, -7), "wear_off": (wear_off, -9), "assemble": (assemble, -10),
+    "hole_in": (hole_in, -7), "hole_out": (hole_out, -7), "wind": (wind, -9), "drag": (drag, -10), "new_item": (new_item, -8), "treasure": (treasure, -8), "lose": (lose, -7), "title": (title, -11),
+    "step_room": (lambda: step("room"), -8), "slide_away": (slide_away, -10), "step_grass": (lambda: step("grass"), -8), "step_crystal": (lambda: step("crystal"), -8)}
+for _w in KNOCK:
+    EFFECTS["slide_%d" % _w] = (lambda w=_w: slide(w), {1: -12, 2: -12, 3: -13, 4: -11}[_w])
+    EFFECTS["push_%d" % _w] = (lambda w=_w: push(w), -7)
+    for _t in (1, 2, 3):
+        EFFECTS["bump_%d_%d" % (_w, _t)] = (lambda w=_w, t=_t: bump(w, t), -5)
+for _k in ("Bronze", "Silver", "Gold"):
+    EFFECTS["medal_" + _k.lower()] = (lambda k=_k: medal(k), -4)
+
+LONG = {
+    "theme": (music_theme, -22),
+    "stage_1": (music_room, -25), "stage_2": (music_forest, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
+    "ambience_room": (lambda: ambience("room"), -38), "ambience_forest": (lambda: ambience("forest"), -35), "ambience_night": (lambda: ambience("night"), -36),
+    "ambience_cave": (lambda: ambience("cave"), -35), "ambience_desert": (lambda: ambience("desert"), -36)}
+
+
+def ffmpeg(*args, data=None):
+    return subprocess.run(["ffmpeg", "-y", "-hide_banner", "-nostats", *args], input=data, capture_output=True, check=True)
+
+
+def loudness(path):
+    log = ffmpeg("-i", path, "-af", "ebur128", "-f", "null", "-").stderr.decode()
+    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
+
+
+def save(name):
+    os.makedirs(os.path.join(AUDIO, "fx"), exist_ok=True)
+    if name in EFFECTS:
+        make, peak = EFFECTS[name]
+        x = make()
+        if not name.startswith(("slide", "drag")):
+            # Graves que o alto-falante do celular não reproduz só gastariam volume
+            x = sosfilt(butter(2, 90, "high", fs=RATE, output="sos"), x)
+            x = fade_out(x, 0.01)
+        x = x / np.abs(x).max() * 10 ** (peak / 20)
+        wavfile.write(os.path.join(AUDIO, "fx", name + ".wav"), RATE, np.round(x * 32767).astype(np.int16))
+        return name
+    path = os.path.join(AUDIO, "music", name + ".ogg")
+    make, target = LONG[name]
+    x = make()
+    x = x / np.abs(x).max() * 0.5
+    channels = 1 if x.ndim == 1 else 2
+    raw = x.astype("<f4").tobytes()
+    source = ["-f", "f32le", "-ar", str(RATE), "-ac", str(channels), "-i", "-"]
+    log = ffmpeg(*source, "-af", "ebur128", "-f", "null", "-", data=raw).stderr.decode()
+    gain = target - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
+    ffmpeg(*source, "-af", "volume=%.2fdB" % gain, "-c:a", "libvorbis", "-q:a", "4" if channels == 2 else "3", path, data=raw)
+    return name
+
+
+if __name__ == "__main__":
+    names = [n for n in [*EFFECTS, *LONG] if len(sys.argv) == 1 or n.startswith(tuple(sys.argv[1:]))]
+    with Pool(min(4, os.cpu_count() or 1)) as pool:
+        for done in pool.imap_unordered(save, names):
+            print(done)

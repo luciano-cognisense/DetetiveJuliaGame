@@ -1,0 +1,23 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/medal_bronze.wav-cf54c2683e551a8da960bca16956a960.sample"
+
+[deps]
+
+source_file="res://audio/fx/medal_bronze.wav"
+dest_files=[ "res://.import/medal_bronze.wav-cf54c2683e551a8da960bca16956a960.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

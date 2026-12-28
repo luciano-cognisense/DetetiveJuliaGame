@@ -1,0 +1,23 @@
+[remap]
+
+importer="wav"
+type="AudioStreamSample"
+path="res://.import/back.wav-c79ce5f2d92c3c2dd927c5ce0d0b5d56.sample"
+
+[deps]
+
+source_file="res://audio/fx/back.wav"
+dest_files=[ "res://.import/back.wav-c79ce5f2d92c3c2dd927c5ce0d0b5d56.sample" ]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=0

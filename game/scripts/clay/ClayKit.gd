@@ -1,0 +1,305 @@
+extends Node
+# Fábrica das peças de massinha: malhas (geradas por tools/clay/models.py) e materiais.
+
+
+const CLAY_SHADER = preload("res://shaders/clay.shader")
+const TERRAIN_SHADER = preload("res://shaders/clay_terrain.shader")
+const REFLECTION_SHADER = preload("res://shaders/clay_reflection.shader")
+const HOLE_SHADER = preload("res://shaders/clay_hole.shader")
+const HALO_SHADER = preload("res://shaders/clay_halo.shader")
+const DETAIL = preload("res://textures/clay/ClayDetail.png")
+
+# Paleta de cada mundo
+const STAGES = {
+	1: { # O Bandido Ladrão de Sono: o chão é de tábuas e os platôs são tapete com estrelas
+		"top": Color("5b3f9a"), "top_2": Color("6a4bab"), "side": Color("8a68c4"), "side_2": Color("b99bea"), "floor": Color("d39a5e"), "hole": Color("5a3566"),
+		"floor_gloss": 0.55, "bricks": false, "planks": true, "stars": true, "reflection": 0.16,
+		"rock": "toy_blocks", "pebble": "", "patch": "patch_grass", "cube": "cube_chest"},
+	2: { # Ancient Ruins
+		"top": Color("4c9a3f"), "top_2": Color("6bb04a"), "side": Color("85858a"), "side_2": Color("b9b7b0"), "floor": Color("bdb48d"), "hole": Color("6d654a"),
+		"floor_gloss": 0.25, "bricks": true, "reflection": 0.0,
+		"rock": "rock_stone", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_ruin"},
+	3: { # Crystal Caves
+		"top": Color("74497f"), "top_2": Color("5d4a92"), "side": Color("8d5a9b"), "side_2": Color("c48ad0"), "floor": Color("b07cbb"), "hole": Color("5a3566"),
+		"floor_gloss": 0.62, "bricks": false, "reflection": 0.34,
+		"rock": "rock_crystal", "pebble": "pebble", "patch": "patch_crystal", "cube": "cube_geode"},
+	4: { # Sandy Deserts
+		"top": Color("d99a2b"), "top_2": Color("e8b550"), "side": Color("c98632"), "side_2": Color("f0c06a"), "floor": Color("f7c948"), "hole": Color("9a6a1c"),
+		"floor_gloss": 0.2, "bricks": false, "reflection": 0.0,
+		"rock": "rock_sand", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_chest"},
+}
+
+# O clima muda a cada 6 fases: manhã, tarde, pôr do sol e noite (nas cavernas, a cor dos cristais).
+# sun/sky_light/ground_light: cores das luzes; turn: direção do sol; glow: força de lâmpadas e cogumelos
+const DAY = [
+	{"sun": Color("ffd08c"), "energy": 0.70, "turn": Vector3(-28, -62, 0), "sky_light": Color("9cb8ea"), "ground_light": Color("a07c5c"), "ambient": 0.74, "shadow": Color(0.10, 0.09, 0.22), "glow": 0.0},
+	{"sun": Color("fff3e0"), "energy": 0.66, "turn": Vector3(-50, -40, 0), "sky_light": Color("9eb3db"), "ground_light": Color("8c6b61"), "ambient": 0.72, "shadow": Color(0.10, 0.07, 0.16), "glow": 0.0},
+	{"sun": Color("ffa95e"), "energy": 0.74, "turn": Vector3(-27, 52, 0), "sky_light": Color("b790c4"), "ground_light": Color("a85a55"), "ambient": 0.66, "shadow": Color(0.16, 0.05, 0.20), "glow": 0.5},
+	{"sun": Color("7fa6ff"), "energy": 0.50, "turn": Vector3(-46, 38, 0), "sky_light": Color("5272e8"), "ground_light": Color("4a3f96"), "ambient": 0.66, "shadow": Color(0.03, 0.03, 0.14), "glow": 1.0}]
+# Mundo 1: tudo acontece à noite. Quarto da Júlia, casa da Didi, casa da Gaia e as ruas
+const NIGHT = [
+	{"sun": Color("ffd9a0"), "energy": 0.62, "turn": Vector3(-46, -38, 0), "sky_light": Color("8f8ae0"), "ground_light": Color("a8684a"), "ambient": 0.66, "shadow": Color(0.10, 0.04, 0.18), "glow": 0.75},
+	{"sun": Color("ffc9a8"), "energy": 0.60, "turn": Vector3(-46, -38, 0), "sky_light": Color("a08ad8"), "ground_light": Color("a8604a"), "ambient": 0.66, "shadow": Color(0.12, 0.04, 0.16), "glow": 0.75},
+	{"sun": Color("ffe0a0"), "energy": 0.54, "turn": Vector3(-42, 40, 0), "sky_light": Color("6f8ae0"), "ground_light": Color("7a5a6a"), "ambient": 0.66, "shadow": Color(0.05, 0.04, 0.18), "glow": 0.9},
+	{"sun": Color("8fb0ff"), "energy": 0.52, "turn": Vector3(-46, 38, 0), "sky_light": Color("5a78e8"), "ground_light": Color("4a3f96"), "ambient": 0.68, "shadow": Color(0.03, 0.03, 0.14), "glow": 1.0}]
+const CAVE = [
+	{"sun": Color("ffe6f6"), "energy": 0.62, "turn": Vector3(-44, -48, 0), "sky_light": Color("9eb3db"), "ground_light": Color("8c6b71"), "ambient": 0.70, "shadow": Color(0.10, 0.07, 0.16), "glow": 0.5},
+	{"sun": Color("b8f4ff"), "energy": 0.54, "turn": Vector3(-50, -30, 0), "sky_light": Color("7fb4e0"), "ground_light": Color("5c6aa0"), "ambient": 0.70, "shadow": Color(0.05, 0.06, 0.20), "glow": 0.7},
+	{"sun": Color("ffb8a0"), "energy": 0.60, "turn": Vector3(-32, 50, 0), "sky_light": Color("b27cc8"), "ground_light": Color("a0506c"), "ambient": 0.66, "shadow": Color(0.14, 0.03, 0.16), "glow": 0.8},
+	{"sun": Color("8f9cff"), "energy": 0.46, "turn": Vector3(-46, 38, 0), "sky_light": Color("5a68e0"), "ground_light": Color("4c3a9c"), "ambient": 0.66, "shadow": Color(0.04, 0.02, 0.15), "glow": 1.0}]
+const SKIES = {
+	1: [Color("2a1f4f"), Color("33203f"), Color("1f2850"), Color("1b2450")],
+	2: [Color("a4d2e8"), Color("c9d6d2"), Color("f0b27c"), Color("26375c")],
+	3: [Color("3a2748"), Color("1f3454"), Color("4a2140"), Color("1f1840")],
+	4: [Color("fde9bd"), Color("fbe3a0"), Color("f59a62"), Color("2b2f63")],
+}
+# À noite o chão muda um pouco de cor, para a luz azul não deixar a areia verde
+const NIGHT_WASH = {4: [Color("a49cec"), 0.60]}
+# Cores que ligam as duas pontas de cada túnel (a terceira precisa contrastar com o chão do mundo)
+const PAIR_COLORS = {
+	3: [Color("ff5d5d"), Color("3fc1ff"), Color("ffd13d"), Color("6fe06a"), Color("ffffff"), Color("ff9340"), Color("20243c")],
+	4: [Color("ff4f5e"), Color("2fa8ff"), Color("a44df0"), Color("3fcf5a"), Color("ffffff"), Color("20243c"), Color("ff86d0")],
+}
+# Peças que mexem com o vento ou brilham: [brilho, balanço, pano]
+const SPECIAL = {
+	"grass": [0.0, 0.16, 0.0], "grass_frozen": [0.0, 0.12, 0.0], "fern": [0.0, 0.18, 0.0], "flower": [0.0, 0.10, 0.0], "flower_winter": [0.0, 0.10, 0.0],
+	"palm": [0.0, 0.025, 0.0], "tree": [0.0, 0.014, 0.0], "tree_snow": [0.0, 0.014, 0.0], "crystal_blue": [0.55, 0.0, 0.0], "crystal_pink": [0.45, 0.0, 0.0]}
+
+var stop_motion = true
+var last_level
+var mood
+# Nas fases as peças aparecem pequenas: usa as malhas leves, para poupar o celular
+var low_detail = false
+var _meshes = {}
+var _materials = {}
+var _halos = {}
+var _scene_materials = []
+var _halo_mesh
+var _glow_texture
+
+
+func _init():
+	set_mood(1, 1)
+
+
+func _ready():
+	stop_motion = DataService.game_data.get("stop_motion", true)
+
+
+# Liga ou desliga a animação quadro a quadro, inclusive no que já está na tela
+func set_stop_motion(value):
+	stop_motion = value
+	DataService.game_data["stop_motion"] = value
+	DataService._save_game_data()
+	for m in _materials.values():
+		m.set_shader_param("stop_motion", 1.0 if value else 0.0)
+
+
+# Tempo das animações: contínuo ou travado em 12 poses por segundo
+func pose_time(time):
+	return floor(time * 12.0) / 12.0 if stop_motion else time
+
+
+# Avança a montagem da fase em tudo o que está em cena; sem valor, mostra tudo pronto
+func set_assemble(time = 100.0):
+	for m in _materials.values() + _halos.values() + _scene_materials:
+		m.set_shader_param("assemble", time)
+
+
+# Troca a luz do mundo inteiro. "time": 0 manhã, 1 tarde, 2 pôr do sol, 3 noite
+func set_mood(stage, time):
+	mood = {1: NIGHT, 3: CAVE}.get(stage, DAY)[time].duplicate()
+	mood["sky"] = SKIES[stage][time]
+	mood["wash"] = NIGHT_WASH[stage] if time == 3 and NIGHT_WASH.has(stage) else [Color.white, 0.0]
+	_materials.clear()
+	_halos.clear()
+	_scene_materials.clear()
+	return mood
+
+
+func _apply_mood(m):
+	m.set_shader_param("sky_light", _as_light(mood["sky_light"]))
+	m.set_shader_param("ground_light", _as_light(mood["ground_light"]))
+	m.set_shader_param("ambient", mood["ambient"])
+
+
+# As luzes do clima já estão em valores lineares; o "hint_color" espera sRGB
+func _as_light(color):
+	return Color(pow(color.r, 1.0 / 2.2), pow(color.g, 1.0 / 2.2), pow(color.b, 1.0 / 2.2))
+
+
+func has_part(model, part):
+	mesh(model)
+	return _meshes.has(model + "/" + part)
+
+
+# Material certo para cada parte: o que brilha e o que balança
+func model_material(model, part = "Mesh"):
+	if part == "Flame":
+		return material(Color.white, 0.2, 0.0, 1.1)
+	if part == "Glow":
+		return material(Color.white, 0.6, 0.0, 0.12 + 0.95 * mood["glow"])
+	if model in ["footprint", "sleep"]:
+		return material(Color.white, 0.5, 0.0, 0.32)
+	if part == "Cloth":
+		return material(Color.white, 0.3, 0.0, 0.0, 0.0, 0.09)
+	if SPECIAL.has(model):
+		var s = SPECIAL[model]
+		return material(Color.white, 0.35, 0.0, s[0] * mood["glow"], s[1], s[2])
+	if model in ["puddle", "oasis"]:
+		return material(Color.white, 0.9)
+	return material()
+
+
+# Personagens: digitais mais suaves, para não disputarem com o rosto
+func character_material():
+	var m = material(Color.white, 0.5, 0.0, 0.0, 0.0, 0.0, 1.0)
+	m.set_shader_param("detail_strength", 0.42)
+	return m
+
+
+func halo_mesh():
+	if not _halo_mesh:
+		_halo_mesh = PlaneMesh.new()
+		_halo_mesh.size = Vector2.ONE
+	return _halo_mesh
+
+
+func halo_material(color, strength):
+	var key = [color, strength]
+	if not _halos.has(key):
+		var m = ShaderMaterial.new()
+		m.shader = HALO_SHADER
+		m.set_shader_param("color", color)
+		m.set_shader_param("strength", strength)
+		_halos[key] = m
+	return _halos[key]
+
+
+func glow_texture():
+	if not _glow_texture:
+		var gradient = Gradient.new()
+		gradient.set_color(0, Color.white)
+		gradient.set_color(1, Color(0, 0, 0, 1))
+		gradient.add_point(0.18, Color(0.85, 0.85, 0.85))
+		gradient.add_point(0.4, Color(0.18, 0.18, 0.18))
+		_glow_texture = GradientTexture2D.new()
+		_glow_texture.gradient = gradient
+		_glow_texture.fill = GradientTexture2D.FILL_RADIAL
+		_glow_texture.fill_from = Vector2(0.5, 0.5)
+		_glow_texture.fill_to = Vector2(1.0, 0.5)
+	return _glow_texture
+
+
+func mesh(model, part = "Mesh"):
+	var key = model + "/" + part
+	if not _meshes.has(key) and not _meshes.has(model + "/loaded"):
+		_meshes[model + "/loaded"] = true
+		var scene = load("res://models/" + model + ".glb").instance()
+		for child in scene.get_children():
+			_meshes[model + "/" + child.name] = child.mesh
+		scene.free()
+	if low_detail and _meshes.has(key + "Low"):
+		return _meshes[key + "Low"]
+	return _meshes[key]
+
+
+func material(tint = Color.white, gloss = 0.35, raw = 0.0, glow = 0.0, sway = 0.0, flutter = 0.0, boil = 0.0):
+	var key = [tint.to_html(), gloss, raw, glow, sway, flutter, boil]
+	if not _materials.has(key):
+		var m = ShaderMaterial.new()
+		m.shader = CLAY_SHADER
+		m.set_shader_param("detail", DETAIL)
+		m.set_shader_param("tint", tint)
+		m.set_shader_param("gloss", gloss)
+		m.set_shader_param("raw", raw)
+		m.set_shader_param("glow", glow)
+		m.set_shader_param("sway", sway)
+		m.set_shader_param("flutter", flutter)
+		m.set_shader_param("boil", boil)
+		m.set_shader_param("stop_motion", 1.0 if stop_motion else 0.0)
+		_apply_mood(m)
+		_materials[key] = m
+	return _materials[key]
+
+
+func piece(model, position = Vector3(), rotation_y = 0.0, scale = 1.0, part = "Mesh", clay = null):
+	var instance = MeshInstance.new()
+	instance.mesh = mesh(model, part)
+	instance.material_override = clay if clay else material()
+	instance.translation = position
+	instance.rotation.y = rotation_y
+	instance.scale = Vector3.ONE * scale
+	return instance
+
+
+func terrain_material(stage, raw = 0.0):
+	var s = STAGES[stage]
+	var m = ShaderMaterial.new()
+	m.shader = TERRAIN_SHADER
+	var wash = mood["wash"]
+	m.set_shader_param("detail", DETAIL)
+	m.set_shader_param("top_color", s["top"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("top_color_2", s["top_2"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("side_color", s["side"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("side_color_2", s["side_2"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("floor_color", s["floor"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("floor_gloss", s["floor_gloss"])
+	m.set_shader_param("bricks", 1.0 if s["bricks"] else 0.0)
+	m.set_shader_param("planks", 1.0 if s.get("planks", false) else 0.0)
+	m.set_shader_param("stars", 1.0 if s.get("stars", false) else 0.0)
+	m.set_shader_param("raw", raw)
+	m.set_shader_param("thumbs", 0.0 if s.get("stars", false) else 0.6)
+	_apply_mood(m)
+	_scene_materials.append(m)
+	return m
+
+
+func reflection_material(stage):
+	var m = ShaderMaterial.new()
+	m.shader = REFLECTION_SHADER
+	m.set_shader_param("opacity", STAGES[stage]["reflection"])
+	m.set_shader_param("floor_color", STAGES[stage]["floor"])
+	return m
+
+
+# rim: cor da borda, igual nas duas pontas do túnel
+func hole(stage, position, rim, raw = 0.0):
+	var root = Spatial.new()
+	root.translation = position
+	root.add_child(piece("hole", Vector3(), 0.0, 1.0, "Mesh", material(rim, 0.45, raw, 0.30 * mood["glow"])))
+	var bottom = MeshInstance.new()
+	var plane = PlaneMesh.new()
+	plane.size = Vector2(0.84, 0.84)
+	bottom.mesh = plane
+	bottom.translation.y = 0.012
+	var m = ShaderMaterial.new()
+	m.shader = HOLE_SHADER
+	m.set_shader_param("color", STAGES[stage]["hole"].linear_interpolate(rim, 0.35).linear_interpolate(Color(0.05, 0.05, 0.12), 0.25))
+	bottom.material_override = m
+	_scene_materials.append(m)
+	bottom.cast_shadow = GeometryInstance.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bottom)
+	return root
+
+
+# Iluminação de estúdio usada em todas as cenas 3D
+func lights(shadow_distance = 40.0):
+	var root = Spatial.new()
+	var sun = DirectionalLight.new()
+	sun.rotation_degrees = mood["turn"]
+	sun.light_color = mood["sun"]
+	sun.light_energy = mood["energy"]
+	sun.shadow_enabled = true
+	sun.shadow_color = mood["shadow"]
+	sun.shadow_bias = 0.1
+	sun.directional_shadow_normal_bias = 1.2
+	sun.directional_shadow_mode = DirectionalLight.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = shadow_distance
+	root.add_child(sun)
+	var env = WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = mood["sky"]
+	root.add_child(env)
+	return root

@@ -1,0 +1,10 @@
+# Gerado pelo Godot ao abrir o projeto
+game/.import/
+# Aplicativos prontos e chaves de assinatura nunca entram aqui
+*.apk
+*.aab
+*.jks
+*.keystore
+*.idsig
+senha*.txt
+__pycache__/
