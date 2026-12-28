@@ -1,14 +1,16 @@
 extends SceneTree
 # Passeia pelas telas do jogo e fotografa cada uma. Usa um save de mentira, na memória.
-#   godot --path . --resolution 1600x720 -s ../tools/clay/shoot_screens.gd [--only=splash,level_1] [--no-ink]
+#   godot --path . --resolution 1600x720 -s ../tools/clay/shoot_screens.gd [--stage=2] [--only=splash,level_1] [--no-ink]
+# "--stage=2" fotografa o Mundo 2 (as cenas dele: boot_opening@6.5, boot_dog@5.0...).
 # As fotos saem em tools/clay/cards/screen_<nome>.png
 
-const SCREENS = {"splash": "SplashScreen", "stages": "StageSelectionScreen", "levels": "LevelSelectionScreen", "closet": "CollectionScreen", "casebook": "CasebookScreen",
+const SCREENS = {"splash": "SplashScreen", "stages": "StageSelectionScreen", "stages_open": "StageSelectionScreen", "levels": "LevelSelectionScreen", "closet": "CollectionScreen", "casebook": "CasebookScreen",
 	"opening@2.2": "", "opening@8.2": "", "scene_2@7.8": "", "scene_3@7.0": "", "scene_4@9.4": "", "ending@5.0": "", "guess": "GuessScreen",
 	"level_1": "", "level_7": "", "level_13": "", "level_19": "", "win_2": "", "win_24": "", "lose_1": ""}
 
 var _queue = SCREENS.keys()
 var _frame = 0
+var _stage = 1
 var _screen
 var _ink = true
 
@@ -17,6 +19,8 @@ func _init():
 	for argument in OS.get_cmdline_args():
 		if argument == "--no-ink":
 			_ink = false
+		if argument.begins_with("--stage="):
+			_stage = int(argument.substr(8))
 		if argument.begins_with("--only="):
 			_queue = Array(argument.substr(7).split(","))
 
@@ -55,24 +59,31 @@ func _open(name):
 	root.get_node("ClayKit").last_level = null
 	root.get_node("ClayKit").outlined = _ink
 	globals.opened = true
-	globals.current_stage_index = 1
+	globals.current_stage_index = _stage
 	globals.story = name.split("@")[0]
 	data.save_game = NoFile.new()
 	data._create_game_data()
 	var medals = ["Gold", "Silver", "Gold", "Bronze", "None", "None"]
 	for i in range(6):
-		var level = data.game_data["levels_status"]["stage_1"]["level_" + str(i + 1)]
+		var level = data.game_data["levels_status"]["stage_%d" % _stage]["level_" + str(i + 1)]
 		level["enabled"] = i < 5
 		level["max_medal_obtained"] = medals[i]
-	data.game_data["scenes_seen"] = ["opening"]
+	var casebook = root.get_node("Casebook")
+	var clues = []
+	for clue in casebook.clues_of(_stage):
+		clues.append(clue["id"])
+	data.game_data["scenes_seen"] = [casebook.SCENES[_stage][0]]
+	if _stage == 2 or name == "stages_open":
+		# Para chegar ao Mundo 2, o caso anterior já foi resolvido
+		data.game_data["levels_status"]["stage_1"]["level_24"]["max_medal_obtained"] = "Silver"
 	if name == "casebook":
-		data.game_data["clues"] = ["clue_1", "clue_2", "clue_3"]
-		data.game_data["scenes_seen"] = ["opening", "scene_2", "scene_3", "scene_4", "ending"]
+		data.game_data["clues"] = clues
+		data.game_data["scenes_seen"] = casebook.SCENES[_stage]
 	if name == "guess":
-		data.game_data["clues"] = ["clue_1", "clue_3"]
+		data.game_data["clues"] = [clues[0], clues[2]]
 	if name.begins_with("level_") or name.begins_with("win_") or name.begins_with("lose_"):
 		globals.current_level_index = int(name.split("_")[1])
-		root.get_node("ClayKit").last_level = [1, globals.current_level_index]
+		root.get_node("ClayKit").last_level = [_stage, globals.current_level_index]
 	_screen = load("res://scenes/screens/%s.tscn" % _screen_of(name)).instance()
 	root.add_child(_screen)
 
@@ -85,7 +96,7 @@ func _act(name):
 			time += 0.1
 			_screen.set_time(time)
 			for child in _screen.scene.room.get_children():
-				if child.has_method("silhouette"):
+				if child.has_method("freeze") and child.playing:
 					child._process(0.05)
 					child._process(0.05)
 		_screen.scene.settle_balloon()

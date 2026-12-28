@@ -16,10 +16,10 @@ const STAGES = {
 		"top": Color("5b3f9a"), "top_2": Color("6a4bab"), "side": Color("8a68c4"), "side_2": Color("b99bea"), "floor": Color("d39a5e"), "hole": Color("5a3566"),
 		"floor_gloss": 0.55, "bricks": false, "planks": true, "stars": true, "reflection": 0.16,
 		"rock": "toy_blocks", "pebble": "", "patch": "patch_grass", "cube": "cube_chest"},
-	2: { # Ancient Ruins
-		"top": Color("4c9a3f"), "top_2": Color("6bb04a"), "side": Color("85858a"), "side_2": Color("b9b7b0"), "floor": Color("bdb48d"), "hole": Color("6d654a"),
-		"floor_gloss": 0.25, "bricks": true, "reflection": 0.0,
-		"rock": "rock_stone", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_ruin"},
+	2: { # O Mistério da Bota: começa no deque de frente para o mar, com o chão molhado das ondas
+		"top": Color("6d9e3c"), "top_2": Color("86b84a"), "side": Color("b98a5a"), "side_2": Color("e2bd86"), "floor": Color("c98d55"), "hole": Color("6d654a"),
+		"floor_gloss": 0.55, "bricks": false, "planks": true, "reflection": 0.14, "crumb": Color("b5713a"),
+		"rock": "barrel", "pebble": "", "patch": "patch_mat", "cube": "cube_cooler"},
 	3: { # Crystal Caves
 		"top": Color("74497f"), "top_2": Color("5d4a92"), "side": Color("8d5a9b"), "side_2": Color("c48ad0"), "floor": Color("b07cbb"), "hole": Color("5a3566"),
 		"floor_gloss": 0.62, "bricks": false, "reflection": 0.34,
@@ -30,12 +30,19 @@ const STAGES = {
 		"rock": "rock_sand", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_chest"},
 }
 
-# O que muda no Mundo 1 a cada lugar: quarto da Júlia, casa da Didi, casa da Gaia e as ruas
-const PLACES = [
-	{},
-	{"top": Color("1c6a78"), "top_2": Color("257e8a"), "side": Color("d9703c"), "side_2": Color("f6b566"), "floor": Color("dcae74"), "rock": "cushions", "patch": "patch_shag"},
-	{"top": Color("8a3d86"), "top_2": Color("9c4c98"), "side": Color("c06ab4"), "side_2": Color("f0b0e0"), "floor": Color("cf9a7e"), "rock": "castle", "patch": "patch_shag"},
-	{"top": Color("3f8f52"), "top_2": Color("5ba857"), "side": Color("7d7aa6"), "side_2": Color("b4b0d6"), "floor": Color("a9a4b8"), "floor_gloss": 0.42, "planks": false, "stars": false, "cobbles": true, "reflection": 0.10, "rock": "trash_can"}]
+# O que muda em cada lugar da história. Mundo 1: quarto da Júlia, casa da Didi, casa da Gaia e as ruas.
+# Mundo 2: deque, pedras, calçadão e a praia
+const PLACES = {
+	1: [
+		{},
+		{"top": Color("1c6a78"), "top_2": Color("257e8a"), "side": Color("d9703c"), "side_2": Color("f6b566"), "floor": Color("dcae74"), "rock": "cushions", "patch": "patch_shag"},
+		{"top": Color("8a3d86"), "top_2": Color("9c4c98"), "side": Color("c06ab4"), "side_2": Color("f0b0e0"), "floor": Color("cf9a7e"), "rock": "castle", "patch": "patch_shag"},
+		{"top": Color("3f8f52"), "top_2": Color("5ba857"), "side": Color("7d7aa6"), "side_2": Color("b4b0d6"), "floor": Color("a9a4b8"), "floor_gloss": 0.42, "planks": false, "stars": false, "cobbles": true, "reflection": 0.10, "rock": "trash_can"}],
+	2: [
+		{},
+		{"top": Color("c9803f"), "top_2": Color("dd9a55"), "side": Color("9a5a2c"), "side_2": Color("d08e4e"), "floor": Color("43c0cf"), "floor_gloss": 0.75, "planks": false, "water": true, "reflection": 0.20, "crumb": Color("7d8ca2"), "rock": "boulder", "patch": "patch_sand"},
+		{"top": Color("5fa33c"), "top_2": Color("7cb94a"), "side": Color("c9bda6"), "side_2": Color("efe5d0"), "floor": Color("e6d3b0"), "floor_gloss": 0.45, "planks": false, "tiles": true, "reflection": 0.12, "crumb": Color("d9cdb8"), "rock": "planter", "patch": "patch_grass"},
+		{"top": Color("f4d793"), "top_2": Color("fbe5b0"), "side": Color("d9a55a"), "side_2": Color("f3cd86"), "floor": Color("c4935a"), "floor_gloss": 0.60, "planks": false, "ripples": true, "reflection": 0.16, "crumb": Color("e8b463"), "rock": "sandcastle", "patch": "patch_towel"}]}
 
 # O clima muda a cada 6 fases: manhã, tarde, pôr do sol e noite (nas cavernas, a cor dos cristais).
 # sun/sky_light/ground_light: cores das luzes; turn: direção do sol; glow: força de lâmpadas e cogumelos
@@ -50,6 +57,12 @@ const NIGHT = [
 	{"sun": Color("ffc9a8"), "energy": 0.60, "turn": Vector3(-46, -38, 0), "sky_light": Color("a08ad8"), "ground_light": Color("a8604a"), "ambient": 0.66, "shadow": Color(0.12, 0.04, 0.16), "glow": 0.75},
 	{"sun": Color("ffe0a0"), "energy": 0.54, "turn": Vector3(-42, 40, 0), "sky_light": Color("6f8ae0"), "ground_light": Color("7a5a6a"), "ambient": 0.66, "shadow": Color(0.05, 0.04, 0.18), "glow": 0.9},
 	{"sun": Color("c3cdff"), "energy": 0.58, "turn": Vector3(-46, 38, 0), "sky_light": Color("7f90ee"), "ground_light": Color("5f529c"), "ambient": 0.70, "shadow": Color(0.03, 0.03, 0.14), "glow": 1.0}]
+# Mundo 2: a manhã inteira na beira do mar, do começo do passeio até a hora do almoço
+const SEASIDE = [
+	{"sun": Color("ffe2b0"), "energy": 0.72, "turn": Vector3(-34, -52, 0), "sky_light": Color("9fc4ee"), "ground_light": Color("a8855f"), "ambient": 0.76, "shadow": Color(0.10, 0.09, 0.22), "glow": 0.0},
+	{"sun": Color("fff0d2"), "energy": 0.68, "turn": Vector3(-42, -44, 0), "sky_light": Color("a2cdf0"), "ground_light": Color("8f9a8c"), "ambient": 0.76, "shadow": Color(0.06, 0.12, 0.24), "glow": 0.0},
+	{"sun": Color("fff3e0"), "energy": 0.68, "turn": Vector3(-50, -36, 0), "sky_light": Color("a5c2ea"), "ground_light": Color("9a8468"), "ambient": 0.74, "shadow": Color(0.10, 0.09, 0.20), "glow": 0.0},
+	{"sun": Color("ffe9b8"), "energy": 0.72, "turn": Vector3(-46, 40, 0), "sky_light": Color("a8c6ee"), "ground_light": Color("b08a58"), "ambient": 0.74, "shadow": Color(0.14, 0.08, 0.18), "glow": 0.0}]
 const CAVE = [
 	{"sun": Color("ffe6f6"), "energy": 0.62, "turn": Vector3(-44, -48, 0), "sky_light": Color("9eb3db"), "ground_light": Color("8c6b71"), "ambient": 0.70, "shadow": Color(0.10, 0.07, 0.16), "glow": 0.5},
 	{"sun": Color("b8f4ff"), "energy": 0.54, "turn": Vector3(-50, -30, 0), "sky_light": Color("7fb4e0"), "ground_light": Color("5c6aa0"), "ambient": 0.70, "shadow": Color(0.05, 0.06, 0.20), "glow": 0.7},
@@ -57,7 +70,7 @@ const CAVE = [
 	{"sun": Color("8f9cff"), "energy": 0.46, "turn": Vector3(-46, 38, 0), "sky_light": Color("5a68e0"), "ground_light": Color("4c3a9c"), "ambient": 0.66, "shadow": Color(0.04, 0.02, 0.15), "glow": 1.0}]
 const SKIES = {
 	1: [Color("2a1f4f"), Color("33203f"), Color("1f2850"), Color("1b2450")],
-	2: [Color("a4d2e8"), Color("c9d6d2"), Color("f0b27c"), Color("26375c")],
+	2: [Color("9edcf0"), Color("8fd8ee"), Color("9ad8f2"), Color("a6def2")],
 	3: [Color("3a2748"), Color("1f3454"), Color("4a2140"), Color("1f1840")],
 	4: [Color("fde9bd"), Color("fbe3a0"), Color("f59a62"), Color("2b2f63")],
 }
@@ -78,7 +91,7 @@ var last_level
 var mood
 # Nas fases as peças aparecem pequenas: usa as malhas leves, para poupar o celular
 var low_detail = false
-# Lugar do Mundo 1 (índice de PLACES); set_mood é quem troca
+# Lugar da história (índice de PLACES[mundo]); set_mood é quem troca
 var place = 0
 # Contorno escuro nos personagens
 var outlined = true
@@ -121,16 +134,21 @@ func set_assemble(time = 100.0):
 # As cores e as peças do lugar onde a fase acontece
 func look(stage):
 	var s = STAGES[stage].duplicate()
-	if stage == 1:
-		for key in PLACES[place]:
-			s[key] = PLACES[place][key]
+	if PLACES.has(stage):
+		for key in PLACES[stage][place]:
+			s[key] = PLACES[stage][place][key]
 	return s
+
+
+# Mundos que já contam uma história, com um lugar a cada 6 fases
+func has_places(stage):
+	return PLACES.has(stage)
 
 
 # Troca a luz do mundo inteiro. "time": 0 manhã, 1 tarde, 2 pôr do sol, 3 noite
 func set_mood(stage, time):
-	place = time if stage == 1 else 0
-	mood = {1: NIGHT, 3: CAVE}.get(stage, DAY)[time].duplicate()
+	place = time if PLACES.has(stage) else 0
+	mood = {1: NIGHT, 2: SEASIDE, 3: CAVE}.get(stage, DAY)[time].duplicate()
 	mood["sky"] = SKIES[stage][time]
 	mood["wash"] = NIGHT_WASH[stage] if time == 3 and NIGHT_WASH.has(stage) else [Color.white, 0.0]
 	_materials.clear()
@@ -168,7 +186,7 @@ func model_material(model, part = "Mesh"):
 	if SPECIAL.has(model):
 		var s = SPECIAL[model]
 		return material(Color.white, 0.35, 0.0, s[0] * mood["glow"], s[1], s[2])
-	if model in ["puddle", "oasis"]:
+	if model in ["puddle", "oasis", "tide_pool"]:
 		return material(Color.white, 0.9)
 	return material()
 
@@ -266,8 +284,11 @@ func piece(model, position = Vector3(), rotation_y = 0.0, scale = 1.0, part = "M
 	return instance
 
 
-func terrain_material(stage, raw = 0.0):
+# changes: cores e desenhos trocados só neste pedaço de chão, como o mar atrás da praia
+func terrain_material(stage, raw = 0.0, changes = {}):
 	var s = look(stage)
+	for key in changes:
+		s[key] = changes[key]
 	var m = ShaderMaterial.new()
 	m.shader = TERRAIN_SHADER
 	var wash = mood["wash"]
@@ -282,6 +303,9 @@ func terrain_material(stage, raw = 0.0):
 	m.set_shader_param("planks", 1.0 if s.get("planks", false) else 0.0)
 	m.set_shader_param("cobbles", 1.0 if s.get("cobbles", false) else 0.0)
 	m.set_shader_param("stars", 1.0 if s.get("stars", false) else 0.0)
+	m.set_shader_param("water", 1.0 if s.get("water", false) else 0.0)
+	m.set_shader_param("tiles", 1.0 if s.get("tiles", false) else 0.0)
+	m.set_shader_param("ripples", 1.0 if s.get("ripples", false) else 0.0)
 	m.set_shader_param("raw", raw)
 	m.set_shader_param("thumbs", 0.0 if s.get("stars", false) else 0.6)
 	_apply_mood(m)

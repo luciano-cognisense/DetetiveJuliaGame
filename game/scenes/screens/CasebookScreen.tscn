@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=2]
 
 [ext_resource path="res://scripts/CasebookScreen.gd" type="Script" id=1]
-[ext_resource path="res://textures/gui/casebook/Panel.png" type="Texture" id=2]
+[ext_resource path="res://textures/gui/casebook/Panel1.png" type="Texture" id=2]
 [ext_resource path="res://textures/gui/buttons/ButtonBack.png" type="Texture" id=3]
 [ext_resource path="res://textures/gui/casebook/PhotoPaper.png" type="Texture" id=4]
 
@@ -21,6 +21,9 @@ position = Vector2( 106, 112 )
 
 [node name="Scenes" type="Node2D" parent="Book"]
 position = Vector2( 108, 326 )
+
+[node name="Marks" type="Node2D" parent="Book"]
+position = Vector2( 92, 52 )
 
 [node name="Back" type="TouchScreenButton" parent="."]
 scale = Vector2( 0.5, 0.5 )

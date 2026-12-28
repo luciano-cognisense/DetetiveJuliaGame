@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/chase_2.ogg-c62226032e7a6ee174a3e3582a19a008.oggstr"
+
+[deps]
+
+source_file="res://audio/music/chase_2.ogg"
+dest_files=[ "res://.import/chase_2.ogg-c62226032e7a6ee174a3e3582a19a008.oggstr" ]
+
+[params]
+
+loop=true
+loop_offset=0

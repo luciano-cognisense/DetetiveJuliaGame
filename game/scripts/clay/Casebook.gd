@@ -3,18 +3,46 @@ extends Node
 # Guarda no save quais pistas já foram achadas.
 
 
-# Cenas da história do Mundo 1, na ordem. As que ainda não existem aparecem trancadas no caderno
-const SCENES = ["opening", "scene_2", "scene_3", "scene_4", "ending"]
+# As cenas de cada mundo, na ordem: a abertura, as que vêm antes das fases 7, 13 e 19, e o final
+const SCENES = {
+	1: ["opening", "scene_2", "scene_3", "scene_4", "ending"],
+	2: ["boot_opening", "boot_rocks", "boot_lady", "boot_dog", "boot_ending"]}
 # Três pistas por mundo. "cell" segue as regras de Wardrobe.ITEMS: fora do caminho mais curto, com folga
 # no limite de movimentos, e nunca na mesma fase de uma peça do armário. "model" é a foto que aparece na fase
 const CLUES = [
 	{"id": "clue_1", "model": "clue", "stage": 1, "level": 2, "cell": Vector2(12, 6)},
 	{"id": "clue_2", "model": "clue_sleep", "stage": 1, "level": 9, "cell": Vector2(14, 4)},
 	{"id": "clue_3", "model": "clue_scrap", "stage": 1, "level": 17, "cell": Vector2(15, 11)},
+	{"id": "clue_4", "model": "clue_bite", "stage": 2, "level": 8, "cell": Vector2(16, 4)},
+	{"id": "clue_5", "model": "clue_paw", "stage": 2, "level": 11, "cell": Vector2(8, 8)},
+	{"id": "clue_6", "model": "clue_fur", "stage": 2, "level": 15, "cell": Vector2(11, 5)},
 ]
 
 # A última pista achada, que o caderno abre sozinho
 var news = ""
+
+
+# As pistas de um caso
+func clues_of(stage):
+	var found = []
+	for clue in CLUES:
+		if clue["stage"] == stage:
+			found.append(clue)
+	return found
+
+
+# O caso de uma pista
+func case_of(id):
+	for clue in CLUES:
+		if clue["id"] == id:
+			return clue["stage"]
+	return 1
+
+
+# A cena que leva a uma fase, ou "" se não há nenhuma antes dela
+func scene_before(stage, level):
+	var order = {7: 1, 13: 2, 19: 3}
+	return SCENES[stage][order[level]] if SCENES.has(stage) and order.has(level) else ""
 
 
 func clues():
@@ -61,11 +89,11 @@ func mark_scene_seen(scene):
 		DataService._save_game_data()
 
 
-# O palpite de quem é o ladrão. Não há resposta errada: ele só fica guardado
-func set_guess(who):
-	DataService.game_data["guess"] = who
+# O palpite de quem é o culpado. Não há resposta errada: ele só fica guardado
+func set_guess(stage, who):
+	DataService.game_data["guess" if stage == 1 else "guess_" + String(stage)] = who
 	DataService._save_game_data()
 
 
-func is_solved():
-	return has_seen("ending")
+func is_solved(stage):
+	return has_seen(SCENES[stage][-1])

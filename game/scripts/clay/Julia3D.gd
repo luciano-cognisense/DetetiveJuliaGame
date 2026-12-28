@@ -10,7 +10,11 @@ const CAST = {
 	"didi": {"head": "head_didi", "wear": ["outfit_didi"]},
 	"gaia": {"head": "head_gaia", "wear": ["outfit_gaia"]},
 	"bea": {"head": "head_bea", "wear": ["outfit_bea"]},
-	"bandit": {"head": "head_bandit", "wear": ["outfit_bandit", "back_sack"]}}
+	"bandit": {"head": "head_bandit", "wear": ["outfit_bandit", "back_sack"]},
+	# Gente grande: o corpo cresce, e a cabeça nem tanto
+	"dad": {"head": "head_dad", "wear": ["outfit_dad"], "size": 1.42, "head_size": 0.76},
+	"lady": {"head": "head_lady", "wear": ["outfit_lady"], "size": 1.36, "head_size": 0.76},
+	"vendor": {"head": "head_vendor", "wear": ["outfit_vendor"], "size": 1.36, "head_size": 0.76}}
 
 const HIP = Vector3(0.068, 0.47, 0.0)
 const SHOULDER = Vector3(0.118, 0.762, 0.0)
@@ -36,6 +40,11 @@ var lean = 0.0
 # Expressão fixa: [olhos, sobrancelhas, boca], ou null para a da pose
 var mood = null
 
+# Só da mulher da bota: sentada no banco, e com um pé descalço (o esquerdo dela)
+var seated = false setget _set_seated
+var barefoot = false setget _set_barefoot
+
+var _size = 1.0
 var _time = 0.0
 var _spin = 0.0
 var _tilt = 0.0
@@ -81,6 +90,9 @@ func _init(who = null):
 	_pivot.add_child(_body)
 	_head.translation = NECK
 	_body.add_child(_head)
+	if who and who.has("size"):
+		_size = who["size"]
+		_head.scale = Vector3.ONE * who["head_size"]
 	var model = who["head"] if who else "julia"
 	for part in ["Head", "Hair"] + EYES + BROWS + MOUTHS:
 		var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, part, _inked if part in ["Head", "Hair"] else _clay)
@@ -100,6 +112,22 @@ func _init(who = null):
 	_show_face("Eyes", "Brows", "Smile")
 
 
+func _set_seated(value):
+	seated = value
+	wear(CAST["lady"]["wear"])
+
+
+func _set_barefoot(value):
+	barefoot = value
+	wear(CAST["lady"]["wear"])
+
+
+# side: 0 é o lado direito dela
+func _leg_part(model, side):
+	var part = "Leg" + ("Sit" if seated else "") + ("Bare" if barefoot and side == 1 else "")
+	return part if ClayKit.has_part(model, part) else "Leg"
+
+
 # models: uma roupa ("outfit_*"), o chapéu ("hat") e o que leva na mão ("hand_*") ou nas costas ("back_*")
 func wear(models):
 	for piece in _clothes:
@@ -111,7 +139,7 @@ func wear(models):
 			for i in range(2):
 				# O lado direito é o esquerdo espelhado
 				_dress(model, "Arm", _arm_nodes[i]).scale.x = [-1, 1][i]
-				_dress(model, "Leg", _leg_nodes[i]).scale.x = [-1, 1][i]
+				_dress(model, _leg_part(model, i), _leg_nodes[i]).scale.x = [-1, 1][i]
 		elif model.begins_with("hand_"):
 			var piece = _dress(model, "Mesh", _arm_nodes[1])
 			piece.translation = HAND
@@ -349,7 +377,7 @@ func _apply_pose():
 	_body.translation = Vector3(0, _hop, _tilt * -0.16)
 	var s = 1.0 + _squash + _breathe
 	var size = lerp(0.45, 1.0, emerged)
-	_pivot.scale = Vector3(2.0 - s, s, 2.0 - s) * size
+	_pivot.scale = Vector3(2.0 - s, s, 2.0 - s) * size * _size
 	_pivot.translation.y = -(1.0 - emerged) * 1.1
 	visible = emerged > 0.02
 	for i in range(2):

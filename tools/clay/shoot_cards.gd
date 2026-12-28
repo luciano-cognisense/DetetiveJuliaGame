@@ -6,13 +6,16 @@ extends SceneTree
 
 # nome: tamanho e função que monta a cena
 const SHOTS = {
-	"card1": [Vector2(640, 1600), "_card"], "icon": [Vector2(900, 900), "_icon"], "opening": [Vector2(910, 480), "_scene"], "scene_2": [Vector2(910, 480), "_scene"], "scene_3": [Vector2(910, 480), "_scene"], "scene_4": [Vector2(910, 480), "_scene"], "ending": [Vector2(910, 480), "_scene"],
+	"card1": [Vector2(640, 1600), "_card"], "card2": [Vector2(640, 1600), "_card_2"], "icon": [Vector2(900, 900), "_icon"], "opening": [Vector2(910, 480), "_scene"], "scene_2": [Vector2(910, 480), "_scene"], "scene_3": [Vector2(910, 480), "_scene"], "scene_4": [Vector2(910, 480), "_scene"], "ending": [Vector2(910, 480), "_scene"],
+	"boot_opening": [Vector2(910, 480), "_scene"], "boot_rocks": [Vector2(910, 480), "_scene"], "boot_lady": [Vector2(910, 480), "_scene"], "boot_dog": [Vector2(910, 480), "_scene"], "boot_ending": [Vector2(910, 480), "_scene"],
+	"clue_4": [Vector2(1260, 840), "_clue_4"], "clue_5": [Vector2(1260, 840), "_clue_5"], "clue_6": [Vector2(1260, 840), "_clue_6"], "suspect_seagull": [Vector2(600, 600), "_suspect"], "suspect_dog": [Vector2(600, 600), "_suspect"], "suspect_crab": [Vector2(600, 600), "_suspect"],
+	"hat_straw": [Vector2(500, 500), "_item"], "clue_bite": [Vector2(500, 500), "_item"], "clue_paw": [Vector2(500, 500), "_item"], "clue_fur": [Vector2(500, 500), "_item"],
 	"clue_2": [Vector2(1260, 840), "_clue_2"], "clue_3": [Vector2(1260, 840), "_clue_3"], "suspect_bandit": [Vector2(600, 600), "_suspect"], "suspect_cat": [Vector2(600, 600), "_suspect"], "suspect_owl": [Vector2(600, 600), "_suspect"],
 	"clue_1": [Vector2(1260, 840), "_clue_1"],
 	"outfit_detective": [Vector2(500, 500), "_outfit"], "outfit_pajama": [Vector2(500, 500), "_outfit"], "outfit_coral": [Vector2(500, 500), "_outfit"], "outfit_stripes": [Vector2(500, 500), "_outfit"],
 	"hat": [Vector2(500, 500), "_item"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_sleep": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
 # O instante de cada cena que vira o quadrinho do caderno
-const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4}
+const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4, "boot_opening": 2.4, "boot_rocks": 3.4, "boot_lady": 7.4, "boot_dog": 5.2, "boot_ending": 10.8}
 # letra, x, y, z, escala, inclinação, giro
 const LETTERS = [
 	["D_small", -1.62, 1.28, 0.1, 0.58, 0.14, 0.1], ["E_small", -1.14, 1.38, 0.1, 0.58, 0.08, 0.0], ["T_small", -0.68, 1.45, 0.1, 0.58, 0.05, 0.0], ["E_small", -0.22, 1.47, 0.1, 0.58, 0.0, 0.0],
@@ -72,10 +75,31 @@ func _card(_name):
 	room.camera.keep_aspect = Camera.KEEP_HEIGHT
 
 
+func _beach(place):
+	var beach = load("res://scripts/clay/Beach.gd").new()
+	_view.add_child(beach)
+	beach.build("story", place)
+	beach.set_process(false)
+	return beach
+
+
+# A bota sozinha na beira do mar, do jeito que a Júlia a encontra
+func _card_2(_name):
+	var beach = _beach(1)
+	for piece in beach.get_children():
+		# Nuvem branca atrás do título branco atrapalharia
+		if piece is MeshInstance and piece.mesh == _kit.mesh("cloud"):
+			piece.visible = false
+	_prop(beach, "boot", Vector3(0.05, 0, 0.25), 0.55, 1.7)
+	beach.add_footprints(Vector3(0.45, 0, 0.85), Vector3(-0.35, 0, 2.2), 5, 0.8)
+	beach.camera.fov = 40.0
+	beach.camera.look_at_from_position(Vector3(0.0, 1.55, 4.9), Vector3(0.0, 1.05, 0.0), Vector3.UP)
+
+
 # Fundo transparente, com a luz de estúdio
 func _studio(from, to, fov):
 	_view.transparent_bg = true
-	_kit.set_mood(2, 1)
+	_kit.set_mood(4, 1)
 	var lights = _kit.lights(20)
 	lights.get_child(1).free()
 	lights.get_child(0).rotation_degrees = Vector3(-40, -32, 0)
@@ -114,7 +138,7 @@ func _outfit(name):
 func _item(name):
 	_studio(Vector3(0, 0.0 if name.begins_with("clue") else 0.9, 4.2), Vector3(), 13.0)
 	var stand = Spatial.new()
-	stand.rotation.y = {"hat": -0.3, "hand_lantern": 1.05}.get(name, -0.15)
+	stand.rotation.y = {"hat": -0.3, "hat_straw": -0.3, "hand_lantern": 1.05}.get(name, -0.15)
 	var piece = _kit.piece(name, Vector3(), 0.0, 1.0, "Mesh", _kit.character_material())
 	var box = piece.mesh.get_aabb()
 	var size = 0.8 / max(box.size.x, max(box.size.y, box.size.z))
@@ -173,19 +197,46 @@ func _clue_3(_name):
 	room.camera.look_at_from_position(Vector3(0.80, 2.15, 3.9), Vector3(0.75, 0.48, 0.05), Vector3.UP)
 
 
+# Pista 1 da bota: as marcas de dentes no cano
+func _clue_4(_name):
+	var beach = _beach(1)
+	_prop(beach, "boot_bitten", Vector3(0.72, 0, 0.75), 0.15, 2.1)
+	_actor(beach, null, Vector3(-0.45, 0, 0.15), 0.6, [Vector2(0.55, 0.3), Vector2(0.25, 1.0)], ["Eyes", "BrowsUp", "Ooh"], "hand_magnifier")
+	beach.camera.fov = 30.0
+	beach.camera.look_at_from_position(Vector3(0.45, 1.6, 4.0), Vector3(0.32, 0.60, 0.1), Vector3.UP)
+
+
+# Pista 2: as marcas de pata
+func _clue_5(_name):
+	var beach = _beach(3)
+	beach.add_footprints(Vector3(0.55, 0, 1.25), Vector3(2.2, 0, -1.0), 6, 1.6)
+	_actor(beach, null, Vector3(-0.25, 0, 0.1), 0.65, [Vector2(0.3, 0.1), Vector2(0.25, 1.0)], ["Eyes", "BrowsBrave", "Smile"], "hand_magnifier")
+	beach.camera.fov = 30.0
+	beach.camera.look_at_from_position(Vector3(0.65, 2.3, 3.9), Vector3(0.55, 0.45, 0.1), Vector3.UP)
+
+
+# Pista 3: o tufo de pelo no banco
+func _clue_6(_name):
+	var beach = _beach(2)
+	_prop(beach, "fur_tuft", Vector3(0.88, 0.32, -0.80), 0.2, 0.85)
+	_actor(beach, null, Vector3(0.12, 0, -0.35), 0.95, [Vector2(0.3, 0.1), Vector2(0.25, 1.0)], ["Eyes", "BrowsUp", "Ooh"], "hand_magnifier")
+	beach.camera.fov = 26.0
+	beach.camera.look_at_from_position(Vector3(0.70, 1.45, 2.6), Vector3(0.58, 0.58, -0.6), Vector3.UP)
+
+
 func _prop(room, model, position, turn, size):
 	var piece = _kit.piece(model, position, turn, size, "Mesh", _kit.model_material(model))
 	room.add_child(piece)
 	return piece
 
 
-func _actor(room, who, position, turn, arms, mood):
+func _actor(room, who, position, turn, arms, mood, tool_model = "hand_lantern"):
 	var actor = load("res://scripts/clay/Julia3D.gd").new(who)
 	actor.translation = position
 	actor.idle_facing = turn
 	actor.mood = mood
 	if who == null:
-		actor.wear(["outfit_detective", "hat", "hand_lantern"])
+		actor.wear(["outfit_detective", "hat", tool_model])
 	room.add_child(actor)
 	actor.freeze(arms, [Vector2(0.05, 0), Vector2(0.05, 0)], 0.0, 0.0, 0.08)
 
@@ -204,6 +255,13 @@ func _suspect(name):
 	_studio(Vector3(0.3, 1.0, 5.0), Vector3(0, 0.60 if name == "suspect_bandit" else 0.48, 0), 15.5 if name == "suspect_bandit" else 13.0)
 	if name == "suspect_bandit":
 		_actor(_view, "bandit", Vector3(), 0.35, [Vector2(0.4, 0.05), Vector2(0.4, 0.05)], ["Eyes", "Brows", "Smile"])
+	elif name == "suspect_dog":
+		var dog = load("res://scripts/clay/Dog3D.gd").new()
+		dog.pose = dog.Pose.SIT
+		dog.facing = 0.45
+		dog.scale = Vector3.ONE * 0.82
+		_view.add_child(dog)
+		dog.freeze()
 	else:
 		_view.add_child(_kit.piece(name.substr(8), Vector3(), 0.2, 1.0, "Mesh", _kit.character_material()))
 
@@ -217,7 +275,7 @@ func _scene(name):
 	for step in range(0, int(MOMENTS[name] * 10.0) + 1):
 		screen.set_time(step * 0.1)
 		for actor in screen.scene.room.get_children():
-			if actor.has_method("silhouette") and actor.playing:
+			if actor.has_method("freeze") and actor.playing:
 				actor._process(0.05)
 				actor._process(0.05)
 	screen.scene.settle_balloon()

@@ -1,7 +1,8 @@
 extends Node
 
 
-const Room = preload("res://scripts/clay/Room.gd")
+# O fundo de cada mundo
+const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd")}
 
 
 # Called when the node enters the scene tree for the first time.
@@ -9,7 +10,7 @@ func _ready():
 	Sound.set_tracks(["theme"], 0.5)
 	ScreenFrame.corner($Back, ScreenFrame.LEFT)
 	ScreenFrame.make_room($"Level Buttons", 32.0, 784.0)
-	var room = Room.new()
+	var room = ROOMS[GlobalService.current_stage_index].new()
 	add_child(room)
 	room.build("menu")
 	$Soon.visible = not LevelService.is_ready(GlobalService.current_stage_index, 24)

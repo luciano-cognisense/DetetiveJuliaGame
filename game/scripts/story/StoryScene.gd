@@ -35,10 +35,16 @@ func set_place(place):
 		room.free()
 		balloon = null
 		_beam = null
-	room = Room.new()
-	add_child(room)
-	room.build("menu", place)
+	room = _new_room(place)
 	room.hold_camera()
+
+
+# As cenas de outros mundos trocam o palco aqui
+func _new_room(place):
+	var stage = Room.new()
+	add_child(stage)
+	stage.build("menu", place)
+	return stage
 
 
 func once(name, time, at):

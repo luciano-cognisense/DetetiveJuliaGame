@@ -4,7 +4,8 @@ extends Node
 
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
 const STEPS = {1: "step_room", 2: "step_grass", 3: "step_crystal", 4: "step_grass"}
-const AMBIENCES = {1: "ambience_room", 2: "ambience_forest", 3: "ambience_cave", 4: "ambience_desert"}
+const AMBIENCES = {1: "ambience_room", 2: "ambience_sea", 3: "ambience_cave", 4: "ambience_desert"}
+const CHASES = {1: "chase", 2: "chase_2"}
 # Velocidade com que os sons contínuos entram e saem
 const LOOP_IN = 14.0
 const LOOP_OUT = 11.0
@@ -30,10 +31,10 @@ func build(screen, stage):
 	_drag.pitch_scale = {1: 0.9, 2: 0.95, 3: 1.1, 4: 0.8}[stage]
 	add_child(_slide)
 	add_child(_drag)
-	var night = int((GlobalService.current_level_index - 1) / 6) == 3
-	# Nas ruas do Mundo 1 é perseguição: a música corre
-	_music = "chase" if night and stage == 1 else "stage_" + String(stage)
-	Sound.set_tracks([_music, "ambience_night" if night and stage != 3 else AMBIENCES[stage]])
+	var last = int((GlobalService.current_level_index - 1) / 6) == 3
+	# Nas ruas do Mundo 1 e na praia do Mundo 2 é perseguição: a música corre
+	_music = CHASES[stage] if last and CHASES.has(stage) else "stage_" + String(stage)
+	Sound.set_tracks([_music, "ambience_night" if last and stage in [1, 4] else AMBIENCES[stage]])
 
 
 # Chamada a cada quadro, depois da Level3D
@@ -111,6 +112,9 @@ func _wind_under(player):
 func finish(medal):
 	Sound.fade_track(_music)
 	Sound.play("medal_" + medal.to_lower())
+	if _music == "chase_2":
+		# O cachorro foge latindo
+		Sound.play("bark", 0.6)
 
 
 # Fim dos movimentos: a última batida e a melodia que murcha

@@ -120,10 +120,10 @@ def wander(t, speed, seed, floor=0.0):
 
 # ---------------------------------------------------------------- efeitos
 
-# Timbre de cada mundo: blocos de brinquedo, pedra, cristal e areia (no deserto os blocos são baús de madeira)
+# Timbre de cada mundo: blocos de brinquedo, barril de madeira, cristal e areia (no deserto os blocos são baús de madeira)
 KNOCK = {
     1: ([392, 705, 1190, 1930], [42, 54, 70, 95], [0.55, 0.45, 0.30, 0.16]),
-    2: ([340, 610, 1010, 1630], [46, 58, 74, 95], [0.55, 0.50, 0.35, 0.18]),
+    2: ([235, 490, 840, 1330], [34, 46, 62, 85], [0.55, 0.50, 0.32, 0.15]),
     3: ([1175, 1865, 2960, 4430], [9, 12, 17, 24], [0.34, 0.26, 0.16, 0.08]),
     4: ([260, 470, 800, 1250], [60, 72, 90, 110], [0.40, 0.35, 0.22, 0.10])}
 WOOD = ([210, 455, 790, 1290], [30, 40, 55, 75], [0.55, 0.50, 0.32, 0.16])
@@ -160,7 +160,9 @@ def slide(world):
         # Meias no assoalho, com o pó de sono fazendo um brilhinho agudo
         x = loop_noise(t, hill(1250, 0.65), 11) + 0.22 * loop_noise(t, hill(5600, 0.12), 12) * wander(t, 9, 10, 0.2)
     elif world == 2:
-        x = loop_noise(t, hill(1050, 0.70), 13) * wander(t, 14, 14, 0.55)
+        # Sola molhada: um chiado com respingos
+        drops = np.abs(loop_noise(t, hill(34, 0.7), 24)) ** 2
+        x = loop_noise(t, hill(1150, 0.70), 13) * wander(t, 14, 14, 0.6) + 0.55 * loop_noise(t, hill(3900, 0.5), 14) * drops / drops.max() * 3
     elif world == 3:
         x = loop_noise(t, hill(1700, 0.70), 15) + 0.45 * loop_noise(t, hill(3520, 0.05), 16) + 0.3 * loop_noise(t, hill(2350, 0.04), 17)
     else:
@@ -176,7 +178,7 @@ def drag():
 
 
 def step(kind):
-    """Pisada na tábua do quarto, no mato ou no cascalho de cristal."""
+    """Pisada na tábua do quarto, no mato, na areia ou no cascalho de cristal."""
     s = seconds(0.12)
     low, high = {"room": (350, 1600), "grass": (1500, 6500), "crystal": (1800, 7500)}[kind]
     crunch = band(noise(len(s), 31), low, high) * np.exp(-s * 38) * (0.6 + 0.4 * np.abs(band(noise(len(s), 32), 30, 160)) / 0.1).clip(0, 1.6)
@@ -184,6 +186,54 @@ def step(kind):
     if kind == "crystal":
         layers.append((0.01, 0.16, modes([2093, 3136], [26, 34], [1, 0.6], 0.16)))
     return mix(0.18, *layers)
+
+
+def quack():
+    """A galinha de borracha: um guincho anasalado que sobe, racha e murcha."""
+    t = 0.52
+    s = seconds(t)
+    f = np.interp(s, [0, 0.05, 0.16, 0.30, t], [520, 980, 900, 640, 330]) * (1 + 0.035 * np.sin(2 * np.pi * 34 * s))
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    reed = sum(np.sin(k * phase) / k ** 0.55 for k in range(1, 9))
+    voice = band(reed, 900, 2600) + 0.5 * band(reed, 2800, 4600) + 0.25 * low_pass(reed, 900)
+    shape = np.interp(s, [0, 0.015, 0.10, 0.17, 0.20, 0.32, t], [0, 1, 0.9, 0.45, 0.85, 0.6, 0])
+    air = band(noise(len(s), 121), 2500, 8000) * np.exp(-s * 9)
+    return mix(0.6, (0, 1.0, voice * shape), (0, 0.10, air), (0.40, 0.25, squish(0.16, 900, 2600, 122)))
+
+
+def woof(f, t, seed):
+    s = seconds(t)
+    tone = f * np.interp(s / t, [0, 0.18, 1], [0.75, 1.25, 0.62])
+    phase = 2 * np.pi * np.cumsum(tone) / RATE
+    growl = sum(np.sin(k * phase) / k ** 0.8 for k in range(1, 12)) * (0.8 + 0.2 * np.sin(2 * np.pi * 70 * s))
+    breath = band(noise(len(s), seed), 500, 2400)
+    return attack((band(growl, 300, 1500) + 0.45 * breath) * np.sin(np.pi * np.minimum(s / t, 1)) ** 0.6 * np.exp(-s * 6), 0.006)
+
+
+def bark():
+    """Au, au!"""
+    return mix(0.62, (0, 1.0, woof(330, 0.17, 131)), (0.27, 0.9, woof(350, 0.19, 132)))
+
+
+def growl():
+    """Um resmungo curto, mais curioso do que bravo."""
+    s = seconds(0.6)
+    f = np.interp(s, [0, 0.4, 0.6], [150, 170, 260])
+    x = sum(np.sin(2 * np.pi * k * np.cumsum(f) / RATE) / k ** 0.7 for k in range(1, 14))
+    return band(x, 260, 1500) * (0.65 + 0.35 * np.sin(2 * np.pi * 26 * s)) * np.sin(np.pi * s / 0.6) ** 0.7
+
+
+def splash():
+    s = seconds(0.7)
+    x = noise(len(s), 141)
+    water = band(x, 500, 1800) * np.exp(-s * 9) + 0.7 * band(x, 2200, 7000) * np.exp(-s * 6) * np.minimum(s / 0.05, 1)
+    return mix(0.9, (0, 0.5, attack(water, 0.008)), (0, 0.6, pop(260, 620, 0.12, 22)), *[(0.16 + 0.07 * i, 0.22, pop(700 + 170 * i, 1200 + 210 * i, 0.06, 48)) for i in range(5)])
+
+
+def bike_bell():
+    """Trim-trim da campainha."""
+    ring = [(0.045 * i, 0.5 * (0.85 ** i), modes([2350, 3790, 5480], [9, 13, 20], [0.5, 0.3, 0.16], 0.7)) for i in range(6)]
+    return mix(1.5, *ring, *[(a + 0.42, g * 0.9, x) for a, g, x in ring])
 
 
 def hole_in():
@@ -439,20 +489,54 @@ def music_chase():
     return song.render(1.2, 0.20, (1.0, 0.12))
 
 
-def music_forest():
-    song = Song(96, 72)
-    chords = ["Ab3 C4 Eb4", "Db3 F4 Ab4", "Bb3 Db4 F4", "Eb3 G4 Bb4", "Ab3 C4 Eb4", "F3 Ab3 C4"]
-    a = "Eb5:1 -:0.5 Ab4:0.5 C5:1 Db5:1.5 C5:0.5 Ab4:1 Bb4:1 F4:1 Bb4:1 G4:2 -:1 C5:1 Bb4:0.5 C5:0.5 Eb5:1 Ab4:2 -:1"
-    b = "C5:0.5 Db5:0.5 Eb5:1 C5:1 F5:2 Db5:1 Bb4:0.5 C5:0.5 Db5:1 Bb4:1 Eb5:2 -:1 Eb5:1 C5:1 Ab4:1 F4:2 -:1"
-    c = "Ab5:1.5 Eb5:0.5 C5:1 F5:1.5 Db5:0.5 Ab4:1 Db5:1 Bb4:1 F4:1 G4:2 Bb4:1 Ab4:3 -:3"
-    for part, text in enumerate([a, b, a, c]):
-        song.tune(part * 18, text, "kalimba", 0.30, 0.12, seed=part)
+# Mundo 2: sol na beira do mar. Quatro tempos para cada acorde, com o violãozinho no contratempo
+SHORE_BASS = {"D": "D3:1.5 A3:.5 F#3:1 A3:1", "G": "G2:1.5 D3:.5 B2:1 D3:1", "A": "A2:1.5 E3:.5 C#3:1 E3:1", "Bm": "B2:1.5 F#3:.5 D3:1 F#3:1", "Em": "E3:1.5 B2:.5 G3:1 B2:1"}
+SHORE_CHORDS = {"D": "A4 D5 F#5", "G": "B4 D5 G5", "A": "A4 C#5 E5", "Bm": "B4 D5 F#5", "Em": "B4 E5 G5"}
+SHORE = "D G D A D G A D Bm G D A G A D D G A Bm Bm Em A D A"
+
+
+def shore(song, seed, busy):
+    for bar, name in enumerate(SHORE.split()):
+        song.tune(bar * 4, SHORE_BASS[name], "string", 0.30, -0.15, seed=seed + bar)
+        for beat in ((0.5, 1.5, 2.5, 3.5) if busy else (1, 1.67, 3, 3.67)):
+            for i, n in enumerate(SHORE_CHORDS[name].split()):
+                song.add(bar * 4 + beat + 0.025 * i, note(note_hz(n), 0.5, "string"), 0.075, 0.4 - 0.15 * i)
+        for half in range(8):
+            # Chocalho de conchas
+            song.add(bar * 4 + half * 0.5, band(noise(1300, seed * 9 + bar * 8 + half), 4200, 9000) * np.exp(-np.arange(1300) / 230), (0.034 if half % 2 else 0.018) * (1.5 if busy else 1), 0.3)
+
+
+def music_shore():
+    """Mundo 2: um passeio de bicicleta com uma pergunta no meio. Alegre, mas com respiro para pensar."""
+    song = Song(100, 96)
+    shore(song, 1200, False)
+    a = "-:.5 A4:.5 D5:.5 F#5:.5 A5:1 F#5:1 G5:.67 F#5:.33 D5:1 B4:2 -:.5 A4:.5 D5:.5 E5:.5 F#5:1 D5:1 E5:2 -:2"
+    b = "-:.5 A4:.5 D5:.5 F#5:.5 A5:1 B5:1 G5:.67 A5:.33 B5:1 G5:2 E5:.67 F#5:.33 G5:1 E5:1 C#5:1 D5:2 -:2"
+    c = "F#5:1.5 E5:.5 D5:1 B4:1 G4:1 B4:1 D5:2 F#5:1.5 G5:.5 F#5:1 D5:1 E5:3 -:1"
+    d = "B5:1 A5:.5 G5:.5 D5:2 C#5:.5 E5:.5 A5:1 G5:1 E5:1 F#5:2 D5:2 -:4"
+    e = "D5:.67 G5:.33 B5:1 A5:.67 G5:.33 D5:1 C#5:.67 E5:.33 A5:1 G5:.67 E5:.33 C#5:1 D5:1 F#5:1 B5:2 A#5:.67 B5:.33 F#5:1 D5:2"
+    f = "G5:1 E5:.5 F#5:.5 G5:1 B5:1 A5:1.5 G5:.5 E5:2 F#5:.67 E5:.33 D5:1 A4:2 C#5:2 -:2"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.25, 1), (16, b, "marimba", 0.25, 2), (32, c, "bell", 0.18, 3), (48, d, "bell", 0.18, 4), (64, e, "kalimba", 0.27, 5), (80, f, "kalimba", 0.27, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.5, 0.24, (1.0, 0.12))
+
+
+def music_dog_chase():
+    """Mundo 2, na praia: a mesma melodia correndo atrás do cachorro, com o tambor marcando as patas."""
+    song = Song(152, 96)
+    shore(song, 1700, True)
     for bar in range(24):
-        low, mid, high = chords[bar % 6].split()
-        song.tune(bar * 3, "%s:1 %s:1 %s:1" % (low, mid, high), "marimba", 0.15, -0.28, seed=40 + bar)
-        for beat, k in ((1, 1.0), (2, 0.8)):
-            song.add(bar * 3 + beat, band(noise(1800, bar * 3 + beat), 3000, 8000) * np.exp(-np.arange(1800) / 330), 0.020 * k, 0.4)
-    return song.render(1.4, 0.26)
+        for beat, gain in ((0, 0.15), (1.5, 0.08), (2, 0.13), (3.5, 0.08)):
+            song.add(bar * 4 + beat, thud(190, 85, 0.15, 26, seed=1800 + bar), gain, -0.1)
+    a = "D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 F#5:.5 A5:1 G5:.5 B5:.5 G5:.5 D5:.5 B4:1 D5:1 F#5:.5 A5:.5 F#5:.5 D5:.5 A4:.5 D5:.5 F#5:1 E5:.5 C#5:.5 E5:.5 A5:.5 G5:1 E5:1"
+    b = "D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 F#5:.5 A5:1 B5:.5 A5:.5 G5:.5 F#5:.5 G5:1 B5:1 C#6:.5 B5:.5 A5:.5 G5:.5 E5:1 C#5:1 D5:1 A5:1 D6:1 -:1"
+    c = "B5:1.5 F#5:.5 D5:1 F#5:1 G5:.5 F#5:.5 G5:.5 B5:.5 D6:1 B5:1 A5:1.5 F#5:.5 D5:1 F#5:1 E5:.5 F#5:.5 G5:.5 A5:.5 C#6:1 A5:1"
+    d = "D6:.5 B5:.5 G5:.5 B5:.5 D5:1 G5:1 C#6:.5 A5:.5 E5:.5 A5:.5 C#5:1 E5:1 F#5:.5 G5:.5 A5:.5 F#5:.5 D5:1 A5:1 D6:1 -:3"
+    e = "G5:1 D5:.5 G5:.5 B5:1 G5:1 A5:1 E5:.5 A5:.5 C#6:1 A5:1 B5:1 F#5:.5 B5:.5 D6:1 B5:1 A#5:.5 B5:.5 F#5:1 D5:1 -:1"
+    f = "E5:.5 G5:.5 B5:.5 G5:.5 E5:1 G5:1 C#5:.5 E5:.5 A5:.5 E5:.5 C#5:1 E5:1 D5:.5 F#5:.5 A5:.5 D6:.5 A5:1 F#5:1 E5:.5 G5:.5 C#6:.5 G5:.5 A5:1 -:1"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.24, 1), (16, b, "marimba", 0.24, 2), (32, c, "bell", 0.17, 3), (48, d, "bell", 0.17, 4), (64, e, "kalimba", 0.25, 5), (80, f, "kalimba", 0.25, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.1, 0.18, (1.0, 0.10))
 
 
 def music_cave():
@@ -540,19 +624,31 @@ def breeze(center, seed, whistle=0.0):
     return x
 
 
-def bird(rng):
-    """Frase curta de passarinho."""
-    f = rng.uniform(2300, 3900)
-    parts = []
-    start = 0.0
-    kind = rng.integers(3)
+def gull(rng):
+    """Gaivota ao longe: dois ou três gritos que caem."""
+    parts, start = [], 0.0
+    f = rng.uniform(1250, 1700)
     for i in range(rng.integers(2, 5)):
-        t = rng.uniform(0.05, 0.13)
+        t = rng.uniform(0.20, 0.34)
         s = seconds(t)
-        sweep = [f * (1 + 0.22 * s / t), f * (1.2 - 0.3 * s / t), f * (1 + 0.05 * np.sin(2 * np.pi * 38 * s))][kind]
-        parts.append((start, 1.0, np.sin(2 * np.pi * np.cumsum(sweep) / RATE) * np.sin(np.pi * s / t) ** 2))
-        start += t + rng.uniform(0.04, 0.10)
-    return mix(start + 0.05, *parts)
+        phase = 2 * np.pi * np.cumsum(f * np.interp(s / t, [0, 0.2, 1], [0.85, 1.25, 0.80])) / RATE
+        parts.append((start, 1.0, (np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.2 * np.sin(3 * phase)) * np.sin(np.pi * s / t) ** 0.8))
+        start += t + rng.uniform(0.05, 0.12)
+    return low_pass(mix(start + 0.05, *parts), 3600)
+
+
+def waves():
+    """Ondas que chegam devagar e se desfazem em espuma, sem emenda."""
+    t = AMBIENCE
+    out = 0.35 * loop_noise(t, hill(380, 0.8), 350)
+    body, foam = loop_noise(t, hill(620, 0.8), 351), loop_noise(t, hill(2900, 0.7), 352)
+    n = len(out)
+    rng = np.random.default_rng(353)
+    for i in range(6):
+        start = (i + rng.uniform(-0.12, 0.12)) * t / 6
+        s = (np.arange(n) / RATE - start) % t
+        out += rng.uniform(0.7, 1.0) * (body * np.interp(s, [0, 2.4, 6.0], [0, 1, 0]) + 0.55 * foam * np.interp(s, [0, 1.8, 2.8, 6.5], [0, 0.1, 1, 0]))
+    return out
 
 
 def cricket(rng):
@@ -579,8 +675,8 @@ def ambience(kind):
             start = int(i * RATE)
             beats[start:start + len(tick)] += tick
         return 0.4 * breeze(420, 300) + 0.30 * low_pass(scatter(t, 18, 321, cricket), 3500) + 1.1 * room(beats, 0.5, 0.3)
-    if kind == "forest":
-        return 0.55 * breeze(1500, 310) + 1.3 * room(scatter(t, 15, 311, bird), 0.9, 0.35)
+    if kind == "sea":
+        return waves() + 0.55 * room(scatter(t, 7, 354, gull), 1.4, 0.5)
     if kind == "night":
         return 0.5 * breeze(700, 320) + 0.75 * scatter(t, 26, 321, cricket)
     if kind == "cave":
@@ -594,6 +690,7 @@ EFFECTS = {
     "swipe": (swipe, -15), "blocked": (blocked, -9), "tap": (tap, -9), "back": (lambda: tap(True), -9),
     "wear_on": (wear_on, -7), "wear_off": (wear_off, -9), "assemble": (assemble, -10),
     "hole_in": (hole_in, -7), "hole_out": (hole_out, -7), "wind": (wind, -9), "drag": (drag, -10), "new_item": (new_item, -8), "treasure": (treasure, -8), "lose": (lose, -7), "title": (title, -11),
+    "quack": (quack, -6), "bark": (bark, -8), "growl": (growl, -12), "splash": (splash, -10), "bike_bell": (bike_bell, -13),
     "step_room": (lambda: step("room"), -8), "slide_away": (slide_away, -10), "step_grass": (lambda: step("grass"), -8), "step_crystal": (lambda: step("crystal"), -8)}
 for _w in KNOCK:
     EFFECTS["slide_%d" % _w] = (lambda w=_w: slide(w), {1: -12, 2: -12, 3: -13, 4: -11}[_w])
@@ -605,8 +702,8 @@ for _k in ("Bronze", "Silver", "Gold"):
 
 LONG = {
     "theme": (music_theme, -22),
-    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_forest, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
-    "ambience_room": (lambda: ambience("room"), -38), "ambience_forest": (lambda: ambience("forest"), -35), "ambience_night": (lambda: ambience("night"), -36),
+    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_shore, -25), "chase_2": (music_dog_chase, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
+    "ambience_room": (lambda: ambience("room"), -38), "ambience_sea": (lambda: ambience("sea"), -35), "ambience_night": (lambda: ambience("night"), -36),
     "ambience_cave": (lambda: ambience("cave"), -35), "ambience_desert": (lambda: ambience("desert"), -36)}
 
 

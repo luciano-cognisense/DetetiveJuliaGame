@@ -7,12 +7,12 @@ Tudo o que é visual é massinha gerada por código, e todo som é sintetizado. 
 | Modelos 3D (`game/models/*.glb`) | `python3 tools/clay/models.py [nome ...]` |
 | Relevo da massa (digitais, dedadas) | `python3 tools/clay/textures.py` |
 | Fotos em 3D para cartões, ícones e pistas | `cd game && godot --path . -s ../tools/clay/shoot_cards.gd [--only=icon,clue_1]` |
-| Botões, textos, diálogos, cartões e ícones | `python3 tools/clay/gui.py [buttons labels others cards icons collection casebook notices wall]` |
+| Botões, textos, diálogos, cartões e ícones | `python3 tools/clay/gui.py [buttons labels others cards icons collection casebook guess notices wall]` |
 | Logo (`textures/gui/others/GameLogo.png`) | passos descritos no começo de `tools/clay/logo.py` |
 | Sons e músicas | `python3 tools/clay/sounds.py [nomes]` (precisa do ffmpeg) |
-| Fotos das telas, para conferir | `cd game && godot --path . -s ../tools/clay/shoot_screens.gd [--only=splash,level_2]` |
+| Fotos das telas, para conferir | `cd game && godot --path . -s ../tools/clay/shoot_screens.gd [--stage=2] [--only=splash,level_2]` |
 | Teste das fases | `cd game && godot_headless --path . -s ../tools/tests/solve_levels.gd [--stage=1]` |
-| Teste das telas, do início à última fase pronta | `cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd` |
+| Teste das telas de um mundo, da abertura ao final | `cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd [--stage=2]` |
 
 Dependências do Python: `numpy scipy pillow scikit-image fast-simplification`. Godot 3.5.3.
 A fonte Titan One (`tools/clay/fonts`) usa a licença OFL.
@@ -20,7 +20,7 @@ A fonte Titan One (`tools/clay/fonts`) usa a licença OFL.
 ## O que está pronto
 
 `LevelService.READY` diz quantas fases de cada mundo dá para jogar. O resto aparece trancado, com a placa "Em breve".
-As fases, os modelos e os sons dos mundos 2 a 4 ainda são os do jogo base e ficam fora do APK pelo `exclude_filter`
+As fases, os modelos e os sons dos mundos 3 e 4 ainda são os do jogo base e ficam fora do APK pelo `exclude_filter`
 de `game/export_presets.cfg`. Ao abrir um mundo, tire os arquivos dele dessa lista.
 
 ## Gerar o APK
@@ -36,8 +36,8 @@ A chave e a senha nunca entram no repositório. Aumente `version/code` a cada ve
 As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica as regras sobre elas, invisíveis, e
 `scripts/clay/Level3D.gd` monta e sincroniza a maquete 3D. Para mudar uma fase, edite a cena 2D normalmente.
 
-- `ClayKit.gd` guarda o visual e os climas de cada mundo (`STAGES`, `NIGHT`).
-- `Scenery.gd` sorteia onde cada enfeite fica (`SETS`). O sorteio é fixo por fase e recusa lugares que esconderiam o tabuleiro.
+- `ClayKit.gd` guarda o visual e os climas de cada mundo (`STAGES`, `NIGHT`, `SEASIDE`).
+- `Scenery.gd` sorteia onde cada enfeite fica (`PLACE_SETS`). O sorteio é fixo por fase e recusa lugares que esconderiam o tabuleiro.
   Enfeite não pode parecer obstáculo: os blocos de montar são obstáculos, então não aparecem como enfeite.
 - `Ambience.gd` cuida do que está no ar, como o pó de sono.
 - `tools/clay/room.py` modela o quarto e os objetos da história, `props.py` as peças de fase e `julia.py` a Júlia.
@@ -45,13 +45,16 @@ As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica 
 
 ## História, pistas e armário
 
-- `Casebook.gd` lista as cenas (`SCENES`) e as pistas (`CLUES`: fase e casa de cada uma).
-- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. Cada cena é um script de `game/scripts/story`, que usa `StoryScene.gd`; `GlobalService.SCENE_BEFORE` diz antes de qual fase ela passa.
+- `Casebook.gd` lista, por mundo, as cenas (`SCENES`, na ordem: abertura, antes das fases 7, 13 e 19, e final) e as pistas (`CLUES`: fase e casa de cada uma).
+- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. Cada cena é um script de `game/scripts/story`, que usa `StoryScene.gd`; as do Mundo 2 usam `BeachScene.gd`.
 - `GuessScreen.gd` é o palpite antes do flagrante. Não há resposta errada.
 - O Mundo 1 tem quatro lugares, um a cada seis fases: quarto da Júlia, casa da Didi, casa da Gaia e ruas. Cores e obstáculos ficam em `ClayKit.PLACES`, os enfeites em `Scenery.PLACE_SETS` e os palcos das cenas em `Room.PLACES`. Obstáculo de um lugar nunca é enfeite nele.
+- O Mundo 2 (O Mistério da Bota) segue o mesmo modelo: deque, pedras, calçadão e praia. Os palcos ficam em `Beach.BEACH_PLACES`, o chão de água, lajotas e areia molhada em `clay_terrain.shader`, e os modelos em `tools/clay/beach.py`.
+- `Dog3D.gd` é o cachorro. Na praia (fases 19 a 24) ele faz o papel do bandido: espera na chegada com a bota e foge.
+- Um mundo abre com as medalhas de ouro pedidas em `DataService` ou com o caso anterior resolvido.
 - Os outros personagens (`Julia3D.CAST`) usam o corpo da Júlia. Cabeças e roupas: `tools/clay/friends.py`. Móveis, casas e objetos: `tools/clay/places.py`.
 - Para fotografar um instante de uma cena: `shoot_screens.gd --only=scene_2@7.5`.
-- `CasebookScreen.gd` é o caderno: mostra as pistas e repete as cenas.
+- `CasebookScreen.gd` é o caderno: uma página para cada caso, com as pistas e as cenas para rever.
 - `Room.gd` monta o quarto em 3D usado na tela inicial, no armário, nos cartões e nas cenas.
 - `Wardrobe.gd` lista as roupas e os objetos (`ITEMS`), ganhos por medalha de ouro ou achados numa fase.
 

@@ -14,7 +14,7 @@ texture = ExtResource( 2 )
 centered = false
 
 [node name="Items" type="Node2D" parent="."]
-position = Vector2( 367, 158 )
+position = Vector2( 348, 162 )
 
 [node name="Count" type="Node2D" parent="."]
 position = Vector2( 706, 98 )

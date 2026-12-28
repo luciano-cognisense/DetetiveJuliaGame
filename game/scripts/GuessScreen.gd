@@ -1,38 +1,42 @@
 extends Node
-# Antes do flagrante, o jogador dá um palpite: quem é o ladrão de sono? As pistas já achadas ajudam a pensar.
+# Antes do flagrante, o jogador dá um palpite: quem é o ladrão de sono? Quem pegou a bota? As pistas já achadas ajudam a pensar.
 # Não há resposta errada: qualquer escolha segue para a cena que revela tudo.
 
 
-const Room = preload("res://scripts/clay/Room.gd")
-const SUSPECTS = ["cat", "bandit", "owl"]
+const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd")}
+const SUSPECTS = {1: ["cat", "bandit", "owl"], 2: ["seagull", "dog", "crab"]}
 const SUSPECT_SPACING = 212.0
 const CLUE_SPACING = 134.0
 # Quanto tempo a escolha fica em destaque antes da cena
 const REVEAL_AFTER = 1.3
 
+var _case = GlobalService.current_stage_index
 var _chosen = ""
 
 
 func _ready():
-	var room = Room.new()
+	$Panel.texture = load("res://textures/gui/guess/Panel%d.png" % _case)
+	var room = ROOMS[_case].new()
 	add_child(room)
 	room.build("menu", 2)
-	Sound.set_tracks(["ambience_room", "stage_1"], 0.6)
+	Sound.set_tracks([{1: "ambience_room", 2: "ambience_sea"}[_case], "stage_%d" % _case], 0.6)
 	ScreenFrame.corner($Back, ScreenFrame.LEFT)
-	for i in range(Casebook.CLUES.size()):
-		var id = Casebook.CLUES[i]["id"]
+	var clues = Casebook.clues_of(_case)
+	for i in range(clues.size()):
+		var id = clues[i]["id"]
 		var photo = Sprite.new()
 		photo.texture = load("res://textures/gui/casebook/" + (id + "Small" if id in Casebook.clues() else "ClueLocked") + ".png")
 		photo.centered = false
 		photo.scale = Vector2(0.5, 0.5) * 0.58
 		photo.position.x = i * CLUE_SPACING
 		$Clues.add_child(photo)
-	for i in range(SUSPECTS.size()):
+	var suspects = SUSPECTS[_case]
+	for i in range(suspects.size()):
 		var button = TouchScreenButton.new()
-		button.normal = load("res://textures/gui/guess/" + SUSPECTS[i] + ".png")
+		button.normal = load("res://textures/gui/guess/" + suspects[i] + ".png")
 		button.scale = Vector2(0.5, 0.5)
 		button.position.x = i * SUSPECT_SPACING
-		button.connect("pressed", self, "_on_Suspect_pressed", [SUSPECTS[i], button])
+		button.connect("pressed", self, "_on_Suspect_pressed", [suspects[i], button])
 		$Suspects.add_child(button)
 
 
@@ -41,7 +45,7 @@ func _on_Suspect_pressed(who, button):
 		Sound.answer("")
 		return
 	_chosen = who
-	Casebook.set_guess(who)
+	Casebook.set_guess(_case, who)
 	Sound.answer("new_item")
 	for other in $Suspects.get_children():
 		if other != button:
@@ -54,7 +58,7 @@ func _on_Suspect_pressed(who, button):
 
 
 func _reveal():
-	GlobalService.play_story("scene_4", "res://scenes/screens/LevelScreen.tscn")
+	GlobalService.play_story(Casebook.scene_before(_case, 19), "res://scenes/screens/LevelScreen.tscn")
 
 
 func _notification(what):

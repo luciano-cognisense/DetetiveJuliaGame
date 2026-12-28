@@ -1,5 +1,9 @@
 extends Spatial
-# O ar de cada mundo: pó de sono, pétalas, vaga-lumes, poeira, borboletas e morcegos.
+# O ar de cada mundo: pó de sono, respingos do mar, vaga-lumes, poeira, gaivotas e morcegos.
+
+
+# Bichinhos que voam: [onde a asa se prende, batidas por segundo, pressa]
+const FLYERS = {"bat": [0.07, 24.0, 1.1], "gull_fly": [0.03, 5.0, 0.45]}
 
 
 var _flyers = []
@@ -14,14 +18,9 @@ func build(stage, mood, area, amount = 1.0):
 			_fireflies(area, Color("cdb8ff"), int(16 * amount))
 			_fireflies(area, Color("ffe08a"), int(10 * amount))
 		2:
-			var petal = QuadMesh.new()
-			petal.size = Vector2(0.17, 0.11)
-			var petals = _particles(int(14 * amount), 10.0, area, Vector3(0.9, -0.7, 0.2), 0.75, petal, _plain(Color("ffb3c9").linear_interpolate(mood["sky"], 0.2)))
-			petals.angular_velocity = 90.0
-			petals.angle_random = 1.0
-			petals.rotation_degrees.x = -40
-			if mood["glow"] >= 0.9:
-				_fireflies(area, Color("e8ff7a"), int(18 * amount))
+			# Respingos do mar, levados pela brisa
+			var spray = _particles(int(12 * amount), 7.0, area, Vector3(1, -0.12, 0.1), 0.9, _ball(0.035), _plain(Color(1, 1, 1, 0.75)))
+			spray.scale_amount_random = 0.6
 		3:
 			_fireflies(area, Color("8ff7ff"), int(22 * amount))
 			_fireflies(area, Color("ff9df0"), int(14 * amount))
@@ -103,12 +102,12 @@ func add_flyer(model, center, reach, scale, tint = Color.white):
 	for side in [1, -1]:
 		var hinge = Spatial.new()
 		hinge.scale.x = side
-		var wing = ClayKit.piece(model, Vector3(0.07 if model == "bat" else 0.015, 0, 0), 0.0, 1.0, "Wing", ClayKit.material(tint))
+		var wing = ClayKit.piece(model, Vector3(FLYERS[model][0], 0, 0), 0.0, 1.0, "Wing", ClayKit.material(tint))
 		hinge.add_child(wing)
 		root.add_child(hinge)
 		wings.append(wing)
 	add_child(root)
-	_flyers.append({"node": root, "wings": wings, "center": center, "reach": reach, "phase": center.x * 1.7 + center.z, "flap": 24.0 if model == "bat" else 15.0, "pace": 1.1 if model == "bat" else 0.7})
+	_flyers.append({"node": root, "wings": wings, "center": center, "reach": reach, "phase": center.x * 1.7 + center.z, "flap": FLYERS[model][1], "pace": FLYERS[model][2]})
 	_fly(_flyers[-1])
 
 

@@ -71,8 +71,11 @@ func _set_fx_enabled_status(var new_value):
 func _get_stage_enabled(var index):
 	if not LevelService.is_ready(index):
 		return false
+	# Resolver o caso anterior também abre o próximo mundo, seja qual for a cor das medalhas
+	if index > 1 and _get_stage_level_medal(index - 1, LEVELS_PER_STAGE) != "None":
+		return true
 	var gold_medals_obtained = 0
-	
+
 	for i in range(1, STAGES + 1):
 		for j in range(1, LEVELS_PER_STAGE + 1):
 			var level_status = {

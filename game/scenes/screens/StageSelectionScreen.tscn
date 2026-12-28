@@ -142,10 +142,10 @@ __meta__ = {
 
 [node name="GoldMedalsRequired#1" type="TextureRect" parent="Stages/Stage#2/DisabledStageSprites"]
 expand = true
-margin_bottom = 327.0
-margin_right = 159.0
-margin_top = 280.0
-margin_left = 122.0
+margin_bottom = 640.0
+margin_right = 197.0
+margin_top = 574.0
+margin_left = 145.0
 texture = ExtResource( 13 )
 __meta__ = {
 "_edit_use_anchors_": false
@@ -153,10 +153,10 @@ __meta__ = {
 
 [node name="GoldMedalsRequired#2" type="TextureRect" parent="Stages/Stage#2/DisabledStageSprites"]
 expand = true
-margin_bottom = 327.0
-margin_right = 197.0
-margin_top = 280.0
-margin_left = 160.0
+margin_bottom = 640.0
+margin_right = 251.0
+margin_top = 574.0
+margin_left = 199.0
 texture = ExtResource( 10 )
 __meta__ = {
 "_edit_use_anchors_": false

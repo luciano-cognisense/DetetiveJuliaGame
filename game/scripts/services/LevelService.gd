@@ -2,7 +2,7 @@ extends Node
 
 
 # Quantas fases de cada mundo já estão prontas para jogar. As outras aparecem como "Em breve"
-const READY = [24, 0, 0, 0]
+const READY = [24, 24, 0, 0]
 
 
 func is_ready(stage, level = 1):

@@ -16,7 +16,7 @@ from sdf import *
 SAND, SAND_D, SAND_L = hexc('#eebd6e'), hexc('#c98d45'), hexc('#fbdc9c')
 STONE, STONE_D, STONE_L = hexc('#b9824c'), hexc('#8a5a31'), hexc('#dba768')
 SLATE, SLATE_D, SLATE_L = hexc('#5f6f86'), hexc('#3f4c63'), hexc('#8b9bb0')
-LEATHER, LEATHER_D, SOLE = hexc('#a8602f'), hexc('#7a421c'), hexc('#4a2a16')
+LEATHER, LEATHER_D, SOLE = hexc('#99492a'), hexc('#652c17'), hexc('#35190f')
 FUR, FUR_D, FUR_L, SADDLE = hexc('#c9803a'), hexc('#9a5a24'), hexc('#eab36c'), hexc('#5c3a22')
 CONCRETE, CONCRETE_D = hexc('#d9cdb8'), hexc('#b3a68f')
 LEAF, LEAF_D, LEAF_L = hexc('#6da83a'), hexc('#3f7f35'), hexc('#9ccb4f')
@@ -24,13 +24,18 @@ ROPE, ROPE_D = hexc('#e6c48a'), hexc('#b98d50')
 SEA_L, FOAM = hexc('#8fdcea'), hexc('#f4fdff')
 
 
+def striped(d, side, a, b):
+    """A mesma forma em gomos de duas cores, cada cor uma peça, para a emenda ficar nítida. side(p) > 0 é a cor b."""
+    return [(lambda p: np.maximum(d(p), side(p)), a, 0), (lambda p: np.maximum(d(p), -side(p)), b, 0)]
+
+
 # ---------------------------------------------------------------- obstáculos
 
 def barrel():
     """Deque: barril de peixe com aros."""
     side = lambda p: smax(length(p[0], p[2]) - .34 - .075 * (1 - ((p[1] - .42) / .42) ** 2), np.abs(p[1] - .42) - .42, .03)
-    staves = lambda p: hexc('#9a5a2e') + (hexc('#c07a40') - hexc('#9a5a2e')) * (np.floor((np.arctan2(p[0], p[2]) / (2 * np.pi) + .5) * 14) % 2)[..., None]
-    P = [(side, staves, 0)] + [(lambda p, y=y: smax(side(p) - .016, np.abs(p[1] - y) - .042, .012), hexc('#48648a'), 0) for y in (.16, .68)]
+    staves = lambda p: hexc('#1f7f92') + (hexc('#36a3b0') - hexc('#1f7f92')) * (np.floor((np.arctan2(p[0], p[2]) / (2 * np.pi) + .5) * 14) % 2)[..., None]
+    P = [(side, staves, 0)] + [(lambda p, y=y: smax(side(p) - .016, np.abs(p[1] - y) - .042, .012), hexc('#f2c14a'), 0) for y in (.16, .68)]
     P += [(lambda p: cylinder(mv(p, 0, .845, 0), .295, .02, .01), hexc('#d99a58'), 0), (lambda p: cylinder(mv(p, 0, .872, 0), .06, .02, .01), WOOD_D, 0)]
     return {'Mesh': split(P, (-.48, -.05, -.48), (.48, .95, .48), .020, 2600)}
 
@@ -52,14 +57,16 @@ def boulder(kind):
 
     def wet(p):
         t = np.clip(p[1] * 1.15 + .12 * np.sin(p[0] * 9 + p[2] * 7), 0, 1)[..., None]
-        moss = np.clip((np.sin(p[0] * 6.3 + kind) * np.sin(p[2] * 7.1 + 1) + p[1] * .5 - .55) * 5, 0, 1)[..., None]
+        moss = np.clip((np.sin(p[0] * 6.3 + kind) * np.sin(p[2] * 7.1 + 1) + p[1] * .3 - .62) * 3, 0, .55)[..., None]
         return (SLATE_D * (1 - t) + SLATE_L * t) * (1 - moss) + hexc('#5f9a4c') * moss
     P = [(lambda p, e=e: ellipsoid(mv(p, *e[:3]), *e[3:]), wet, .07 if i else 0) for i, e in enumerate(lumps_)]
-    for i in range(9):
-        a, y = r.uniform(-1.2, 1.2), r.uniform(.12, .42)
-        k = r.uniform(.030, .048)
-        x, z = np.sin(a) * .42 * np.sqrt(max(.1, 1 - ((y - .28) / .4) ** 2)), np.cos(a) * .40 * np.sqrt(max(.1, 1 - ((y - .28) / .4) ** 2))
-        P.append(egg(x, y, z, k, k, k, hexc('#efe6d2')))
+    # Cracas em dois montinhos, um de cada lado, para a pedra não ganhar cara
+    for side, count in ((-1, 5), (1, 3)):
+        for i in range(count):
+            a, y = side * .95 + r.uniform(-.28, .28), .16 + .05 * i + r.uniform(-.04, .04)
+            k = r.uniform(.026, .044)
+            out = np.sqrt(max(.1, 1 - ((y - .28) / .4) ** 2))
+            P.append(egg(np.sin(a) * .42 * out, y, np.cos(a) * .40 * out, k, k, k, hexc('#efe6d2')))
     return {'Mesh': split(P, (-.54, -.05, -.54), (.54, .95, .54), .022, 2600, (.014, 6, kind))}
 
 
@@ -78,7 +85,7 @@ def planter(kind):
 
 def sandcastle():
     """Praia: castelo de areia com bandeirinha."""
-    tone = lambda p: hexc('#d08f42') + (hexc('#f0b765') - hexc('#d08f42')) * np.clip(p[1] * 1.2, 0, 1)[..., None]
+    tone = lambda p: hexc('#e9ae52') + (hexc('#ffdc8c') - hexc('#e9ae52')) * np.clip(p[1] * 1.2, 0, 1)[..., None]
     P = [(lambda p: smax(cone(p, .46, .38, .26, .05), -1 + 0 * p[0], .01), tone, 0), (lambda p: cone(mv(p, 0, .22, 0), .25, .20, .40, .03), tone, .03)]
     for i in range(4):
         a = np.pi / 4 + i * np.pi / 2
@@ -86,7 +93,7 @@ def sandcastle():
         P += [(lambda p, x=x, z=z: cone(mv(p, x, .1, z), .135, .11, .34, .02), tone, .02), (lambda p, x=x, z=z: cone(mv(p, x, .43, z), .135, .01, .17, .02), hexc('#e8604a'), 0)]
     for i in range(6):
         a = i * np.pi / 3
-        P.append(slab(np.cos(a) * .185, .655, np.sin(a) * .185, .050, .045, .050, hexc('#f0b765'), .015, 0, -np.degrees(a)))
+        P.append(slab(np.cos(a) * .185, .655, np.sin(a) * .185, .050, .045, .050, hexc('#ffdc8c'), .015, 0, -np.degrees(a)))
     P += [(lambda p: smax(np.where(p[1] > .15, length(p[0], p[1] - .15) - .085, np.abs(p[0]) - .085), np.abs(p[2] - .41) - .05, .01), hexc('#6b431d'), 0), stick((0, .6, 0), (0, 1.0, 0), .018, WHITE),
           (lambda p: smax(np.maximum(-p[0], np.abs(p[1] - .92) * 1.0 + p[0] * .45 - .085), np.abs(p[2]) - .018, .006), BLUE, 0)]
     return {'Mesh': split(P, (-.52, -.05, -.52), (.52, 1.06, .52), .019, 3400)}
@@ -97,9 +104,8 @@ def floats():
     P = []
     for i, (y, R, r, a, b) in enumerate(((.15, .30, .155, RED, WHITE), (.43, .28, .145, YELLOW, BLUE), (.69, .25, .130, TEAL, WHITE))):
         x = (.0, .03, -.02)[i]
-        P.append((lambda p, x=x, y=y, R=R, r=r: length(length(p[0] - x, p[2]) - R, p[1] - y) - r,
-                  lambda p, a=a, b=b, i=i: np.where((np.floor((np.arctan2(p[0], p[2]) / (2 * np.pi) + .5) * 8 + i * .5) % 2 > .5)[..., None], a, b), 0))
-    return {'Mesh': mesh(P, (-.52, -.05, -.52), (.52, .90, .52), .020, (.005, 7, 1), tris=3600)}
+        P += striped(lambda p, x=x, y=y, R=R, r=r: length(length(p[0] - x, p[2]) - R, p[1] - y) - r, lambda p, i=i: np.sin(np.arctan2(p[0], p[2]) * 4 + i * 1.6) * .07, a, b)
+    return {'Mesh': split(P, (-.52, -.05, -.52), (.52, .90, .52), .020, 3600)}
 
 
 def cooler():
@@ -124,14 +130,15 @@ def patch_mat():
 def patch_sand():
     """Pedras: um banquinho de areia seca."""
     a = lambda p: np.arctan2(p[2], p[0])
-    P = [(lambda p: smax((length(np.abs(p[0]) ** 1.0, p[2]) - .47 - .02 * np.sin(a(p) * 6)) * .5, p[1] - .10 + .22 * (p[0] ** 2 + p[2] ** 2), .04), SAND_L, 0)]
-    P += [egg(.20, .085, .14, .060, .035, .055, hexc('#f58a78')), egg(-.18, .09, -.12, .045, .03, .045, WHITE), egg(-.10, .085, .22, .035, .025, .035, SAND_D), egg(.14, .09, -.20, .04, .025, .03, SAND_D)]
+    rake = lambda p: .5 + .5 * np.sin(p[2] * 42 + 1.6 * np.sin(p[0] * 7))
+    P = [(lambda p: smax((length(p[0], p[2]) - .465 - .022 * np.sin(a(p) * 5 + .6) - .014 * np.sin(a(p) * 9)) * .5, p[1] - .10 + .20 * (p[0] ** 2 + p[2] ** 2) - .008 * rake(p), .04), lambda p: SAND_L + (hexc('#eec77c') - SAND_L) * (1 - rake(p))[..., None] * .8, 0)]
+    P += [egg(.22, .085, .16, .060, .035, .055, hexc('#f58a78')), egg(-.20, .09, -.14, .045, .03, .045, WHITE)]
     return {'Mesh': split(P, (-.54, -.03, -.54), (.54, .18, .54), .022, 1100)}
 
 
 def patch_towel():
     """Praia: toalha listrada."""
-    P = [(lambda p: box(mv(p, 0, .035 + .010 * np.sin(p[0] * 9) * np.cos(p[2] * 7), 0), .46, .032, .43, .025), lambda p: np.where((np.floor(p[0] / .153 + .5) % 2 == 0)[..., None], hexc('#f0604c'), WHITE), 0)]
+    P = striped(lambda p: box(mv(p, 0, .035 + .010 * np.sin(p[0] * 9) * np.cos(p[2] * 7), 0), .46, .032, .43, .025), lambda p: np.sin(p[0] * np.pi / .153 + np.pi / 2) * .045, hexc('#f0604c'), WHITE)
     P += [stick((-.42 + .105 * i, .025, s * .43), (-.42 + .105 * i, .015, s * .50), .018, WHITE) for i in range(9) for s in (-1, 1)]
     return {'Mesh': split(P, (-.52, -.03, -.54), (.52, .12, .54), .017, 1500)}
 
@@ -165,7 +172,7 @@ def railing():
 def ring_stand():
     """Boia salva-vidas em um poste."""
     P = [stick((0, 0, -.05), (0, 1.12, -.05), .050, WHITE), egg(0, .02, -.05, .16, .07, .14, WOOD_D), ball(0, 1.15, -.05, .062, RED),
-         (lambda p: length(length(p[0], p[1] - .72) - .24, p[2] - .05) - .082, lambda p: np.where((np.floor((np.arctan2(p[0], p[1] - .72) / (2 * np.pi) + .56) * 8) % 2 > .5)[..., None], RED, WHITE), 0)]
+         *striped(lambda p: length(length(p[0], p[1] - .72) - .24, p[2] - .05) - .082, lambda p: np.cos(np.arctan2(p[0], p[1] - .72) * 4) * .06, WHITE, RED)]
     return {'Mesh': split(P, (-.36, -.05, -.24), (.36, 1.24, .20), .018, 2600)}
 
 
@@ -197,8 +204,7 @@ def crab():
 
 
 def starfish():
-    from room import star2
-    P = [(lambda p: smax(star2(p[0], p[2], .20) - .05, np.abs(p[1] - .02) - .055 + .16 * length(p[0], p[2]), .03), hexc('#f2734c'), 0)]
+    P = [(lambda p: smax((length(p[0], p[2]) - .195 - .105 * np.cos(np.arctan2(p[0], p[2]) * 5)) * .7, np.abs(p[1] - .02) - .055 + .16 * length(p[0], p[2]), .03), hexc('#f2734c'), 0)]
     P += [ball(np.sin(a) * r, .075 - .16 * r, np.cos(a) * r, .017, hexc('#ffd6a6')) for a in np.arange(5) * 2 * np.pi / 5 for r in (.06, .13, .20)] + [ball(0, .078, 0, .020, hexc('#ffd6a6'))]
     return {'Mesh': split(P, (-.40, -.03, -.40), (.40, .12, .40), .0145, 1400)}
 
@@ -237,11 +243,12 @@ def seaweed():
 def coco_cart():
     """O carrinho de coco do calçadão."""
     P = [slab(0, .50, 0, .48, .20, .27, hexc('#f0b440'), .03), slab(0, .72, 0, .52, .030, .31, WOOD_L, .015), slab(0, .50, .275, .30, .085, .012, WHITE, .01), stick((-.30, .72, -.12), (-.30, 1.62, -.12), .026, WHITE),
-         (lambda p: smax(smax(sphere(mv(p, -.12, .86, -.05), .80), 1.36 - p[1], .02), -sphere(mv(p, -.12, .80, -.05), .80), .012), lambda p: np.where((np.floor((np.arctan2(p[0] + .12, p[2] + .05) / (2 * np.pi) + .5) * 10) % 2 > .5)[..., None], hexc('#4fa04a'), hexc('#b9dd6c')), 0), ball(-.12, 1.69, -.05, .040, WHITE)]
+         (lambda p: smax(smax(sphere(mv(p, -.12, .86, -.05), .80), 1.36 - p[1], .02), -sphere(mv(p, -.12, .80, -.05), .80), .012), hexc('#4fa04a'), 0), ball(-.12, 1.69, -.05, .040, WHITE)]
     for x in (-.32, .32):
         P += [(lambda p, x=x, z=z: length(length(p[0] - x, p[1] - .20) - .155, p[2] - z) - .032, BLACK, 0) for z in (.28,)] + [ball(x, .20, .28, .035, hexc('#b9b4b0'))] + [stick((x - .14 * np.cos(k), .20 - .14 * np.sin(k), .28), (x + .14 * np.cos(k), .20 + .14 * np.sin(k), .28), .010, hexc('#b9b4b0')) for k in (0, np.pi / 3, 2 * np.pi / 3)]
     for x, z in ((.0, .08), (.22, .12), (.38, -.05), (.12, -.12)):
         P += [ball(x, .85, z, .115, hexc('#6fb03c')), (lambda p, x=x, z=z: smax(sphere(mv(p, x, .85, z), .118), .915 - p[1], .01), hexc('#fbf3dc'), 0)]
+    P[4:5] = striped(P[4][0], lambda p: np.sin(np.arctan2(p[0] + .12, p[2] + .05) * 5) * .08, hexc('#4fa04a'), hexc('#b9dd6c'))
     # A letra não: um coco pintado na placa
     P += [ball(0, .50, .275, .060, hexc('#6fb03c')), egg(0, .535, .310, .035, .020, .02, WHITE)]
     return {'Mesh': split(P, (-.80, -.05, -.62), (.62, 1.76, .60), .025, 6000, ao_dist=.2)}
@@ -250,19 +257,19 @@ def coco_cart():
 def parasol():
     P = [stick((0, 0, 0), (0, 1.42, 0), .030, WHITE), egg(0, .02, 0, .20, .07, .20, SAND_L), ball(0, 1.50, 0, .045, WHITE)]
     dome = lambda p: smax(smax(sphere(mv(p, 0, .72, 0), .78), 1.12 - p[1] - .02 * np.cos(np.arctan2(p[0], p[2]) * 8), .02), -sphere(mv(p, 0, .66, 0), .78), .015)
-    P.append((dome, lambda p: np.where((np.floor((np.arctan2(p[0], p[2]) / (2 * np.pi) + .5) * 8) % 2 > .5)[..., None], hexc('#f0604c'), hexc('#fff3dc')), 0))
+    P += striped(dome, lambda p: np.sin(np.arctan2(p[0], p[2]) * 4) * .10, hexc('#f0604c'), hexc('#fff3dc'))
     return {'Mesh': split(P, (-.76, -.05, -.76), (.76, 1.58, .76), .025, 4200, ao_dist=.2)}
 
 
 def beach_ball():
-    wedge = [RED, WHITE, YELLOW, WHITE, BLUE, WHITE]
-
-    def tone(p):
-        q = rot(mv(p, 0, .27, 0), 'x', 35)
-        i = (np.floor((np.arctan2(q[0], q[2]) / (2 * np.pi) + .5) * 6) % 6).astype(int)
-        c = np.array(wedge)[i]
-        return np.where((np.abs(q[1]) > .255)[..., None], WHITE, c)
-    return {'Mesh': mesh([(lambda p: sphere(mv(p, 0, .27, 0), .28), tone, 0)], (-.34, -.05, -.34), (.34, .6, .34), .0135, (.003, 7, 1), tris=5000)}
+    q = lambda p: rot(mv(p, 0, .27, 0), 'x', 35)
+    ang = lambda p: np.arctan2(q(p)[0], q(p)[2])
+    whole = lambda p: sphere(mv(p, 0, .27, 0), .28)
+    P = [(lambda p: np.maximum(whole(p), np.minimum(-np.sin(ang(p) * 3) * .09, .256 - np.abs(q(p)[1]))), WHITE, 0)]
+    for i, c in enumerate((RED, YELLOW, BLUE)):
+        far = lambda p, i=i: np.abs((ang(p) - np.pi / 2 - i * np.pi * 2 / 3 + np.pi) % (2 * np.pi) - np.pi) - np.pi / 3
+        P.append((lambda p, far=far: np.maximum(whole(p), np.maximum(np.maximum(np.sin(ang(p) * 3) * .09, far(p) * .2), np.abs(q(p)[1]) - .256)), c, 0))
+    return {'Mesh': split(P, (-.34, -.05, -.34), (.34, .6, .34), .0135, 4200)}
 
 
 def surfboard():
@@ -282,19 +289,19 @@ def bucket():
 def stall():
     """A barraca de brinquedos da praia, com as galinhas de borracha penduradas. O vendedor fica em (0, 0, -0,25)."""
     stripes = [hexc('#7fae3c'), hexc('#ffc838'), hexc('#7fae3c'), hexc('#ffc838'), hexc('#e8653a'), hexc('#3f9fc0')]
-    P = [slab(0, .36, .30, 1.15, .36, .05, WOOD_D, .02), slab(0, .75, .26, 1.25, .045, .22, WOOD_L, .02), slab(0, .9, -.72, 1.15, .9, .03, hexc('#7cc4cc'), .02)]
+    P = [slab(0, .36, .30, 1.15, .36, .05, WOOD_D, .02), slab(0, .75, .26, 1.25, .045, .22, WOOD_L, .02), slab(0, 1.1, -.72, 1.15, 1.1, .03, hexc('#7cc4cc'), .02)]
     P += [slab(-1.0 + .4 * i, .36, .345, .192, .34, .03, stripes[i], .015) for i in range(6)]
-    P += [slab(s * 1.16, .95, z, .050, .97, .050, WOOD, .02) for s in (-1, 1) for z in (.28, -.68)]
-    slope = lambda p: (p[1] - 2.02) + .42 * (p[2] + .72) * .9
+    P += [slab(s * 1.16, h, z, .050, h, .050, WOOD, .02) for s in (-1, 1) for z, h in ((.28, 1.0), (-.68, 1.17))]
+    slope = lambda p: (p[1] - 2.42) + .42 * (p[2] + .72) * .9
     for i in range(7):
         x = -1.17 + .39 * i
         c = stripes[(i * 1) % 2] if i < 5 else (hexc('#e8653a') if i % 2 else hexc('#ffc838'))
         P.append((lambda p, x=x: smax(smax(np.abs(slope(p)) - .035, np.abs(p[0] - x) - .195, .012), np.maximum(-p[2] - .80, p[2] - .62), .02) * .9, c, 0))
-        P.append((lambda p, x=x: smax(np.where(p[1] > 1.42, np.abs(p[0] - x) - .195, length(p[0] - x, p[1] - 1.42) - .195), np.maximum(np.abs(p[2] - .63) - .025, p[1] - 1.56), .012), c, 0))
+        P.append((lambda p, x=x: smax(np.where(p[1] > 1.82, np.abs(p[0] - x) - .195, length(p[0] - x, p[1] - 1.82) - .195), np.maximum(np.abs(p[2] - .63) - .025, p[1] - 1.96), .012), c, 0))
     # Brinquedos no balcão
     P += [ball(-.92, .93, .22, .13, hexc('#ef5a3c')), (lambda p: smax(sphere(mv(p, -.92, .93, .22), .134), np.abs(p[0] + .92) - .035, .01), WHITE, 0), (lambda p: cone(mv(p, .86, .79, .22), .085, .125, .20, .02), BLUE, 0), (lambda p: cone(mv(p, .60, .79, .26), .070, .105, .17, .02), hexc('#ef7fae'), 0),
-          (lambda p: length(length(p[0] - .98, p[1] - .42) - .15, p[2] - .42) - .060, lambda p: np.where((np.sin(np.arctan2(p[0] - .98, p[1] - .42) * 4) > 0)[..., None], RED, WHITE), 0)]
-    return {'Mesh': split(P, (-1.45, -.05, -.86), (1.45, 2.12, .74), .030, 11000, (.004, 6, 1), ao_dist=.25)}
+          *striped(lambda p: length(length(p[0] - .98, p[1] - .42) - .15, p[2] - .42) - .060, lambda p: np.sin(np.arctan2(p[0] - .98, p[1] - .42) * 4) * .04, RED, WHITE)]
+    return {'Mesh': split(P, (-1.45, -.05, -.86), (1.45, 2.52, .74), .030, 11000, (.004, 6, 1), ao_dist=.25)}
 
 
 def hills():
@@ -311,7 +318,7 @@ def boot(bitten=False):
     foot = lambda p: smax(smin(ellipsoid(mv(p, 0, .115, .105), .115, .095, .165), ellipsoid(mv(p, 0, .13, -.075), .115, .12, .125), .06), .05 - p[1], .01)
     whole = lambda p: smin(shaft(p), foot(p), .06)
     P = [(lambda p: smax(whole(p), -capsule(p, (0, .34, -.075), (0, .60, -.075), .085, .095), .012), lambda p: LEATHER + (LEATHER_D - LEATHER) * np.clip(.6 - p[1] * 2.2, 0, .8)[..., None], 0), (lambda p: length(length(p[0] / 1.0, (p[2] + .075) * .93) - .104, p[1] - .425) - .017, LEATHER_D, 0),
-         (lambda p: smax(foot(p) - .014, np.maximum(p[1] - .062, .022 - p[1]), .006), SOLE, 0), slab(0, .035, -.105, .085, .038, .075, SOLE, .015), egg(0, .36, -.075, .080, .02, .088, hexc('#2e1a10')),
+         (lambda p: smax(foot(p) - .014, np.maximum(p[1] - .070, .018 - p[1]), .006), SOLE, 0), slab(0, .030, -.110, .088, .046, .070, SOLE, .012), egg(0, .36, -.075, .080, .02, .088, hexc('#2e1a10')),
          (lambda p: smax(whole(p) - .005, np.abs(p[2] - .125 + .25 * np.abs(p[0])) - .006, .003), LEATHER_D, 0), stick((0, .39, -.200), (0, .46, -.215), .018, LEATHER_D)]
     if bitten:
         # Marcas de dentes no cano, em meia-lua
@@ -409,6 +416,12 @@ def hand_magnifier():
     return {'Mesh': split(P, (-.14, -.12, -.20), (.14, .34, .28), .0085, 2200, None, ground=False)}
 
 
+def in_hand(nodes, size, offset, raised=False):
+    """A mesma peça, no tamanho e no lugar da mão de quem a segura. raised: fica em pé quando o braço está estendido."""
+    turn = (lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)) if raised else (lambda a: a)
+    return {part: (turn(v) * size + np.array(offset, 'f4'), turn(n), c, f) for part, (v, n, c, f) in nodes.items()}
+
+
 # ---------------------------------------------------------------- o cachorro
 
 def dog():
@@ -426,7 +439,7 @@ def dog():
         ear = lambda p, s=s, k=0.: smax(taper([(s * .100, .230, .02), (s * .135, .345, .015), (s * .150, .470, .02)], [.074 - k, .064 - k, .012])(p), np.abs(p[2] - .02 - k) - .030, .015)
         H += [(ear, FUR_D, .012), (lambda p, e=ear: smax(e(p, k=.024), .034 - p[2], .004), FUR_L, 0)]
         H += [(lambda p, s=s, y=y, l=l: taper([(s * .135, y + .03, .04), (s * (.165 + l * .5), y - .01, .035), (s * (.165 + l), y - .055, .03)], [.050, .032, .006])(p), FUR, .02) for y, l in ((.115, .045), (.055, .035))]
-        H.append((lambda p, s=s: taper([(s * .035, .258, .172), (s * .075, .280, .165), (s * .110, .262, .150)], [.009, .012, .006])(p), hexc('#6b3c18'), 0))
+        H.append((lambda p, s=s: taper([(s * .040, .278, .162), (s * .075, .284, .160), (s * .108, .262, .152)], [.009, .012, .006])(p), hexc('#6b3c18'), 0))
     HB = (-.26, -.13, -.16), (.26, .50, .36)
 
     def on(p, x, y):
@@ -551,6 +564,6 @@ BEACH = {
     'bike': bike, 'railing': railing, 'ring_stand': ring_stand, 'seagull': seagull, 'gull_fly': gull_fly, 'crab': crab, 'starfish': starfish, 'shells': shells, 'tide_pool': tide_pool, 'seaweed': seaweed,
     'coco_cart': coco_cart, 'parasol': parasol, 'beach_ball': beach_ball, 'surfboard': surfboard, 'bucket': bucket, 'stall': stall, 'hills': hills,
     'boot': boot, 'boot_bitten': lambda: boot(True), 'chicken': chicken, 'pawprint': pawprint, 'fur_tuft': fur_tuft, 'clue_bite': lambda: clue_photo('bite'), 'clue_paw': lambda: clue_photo('paw'), 'clue_fur': lambda: clue_photo('fur'),
-    'flag_sea': flag_sea, 'hat_straw': hat_straw, 'hand_magnifier': hand_magnifier, 'dog': dog,
+    'flag_sea': flag_sea, 'hat_straw': hat_straw, 'hand_magnifier': hand_magnifier, 'hand_chicken': lambda: in_hand(chicken(), .80, (0, -.02, .10), True), 'hand_boot': lambda: in_hand(boot(), .80, (0, -.36, .06)), 'dog': dog,
     'head_dad': lambda: person(DAD, short_hair, lashes=False), 'head_lady': lambda: person(LADY, lambda: straight_hair(hexc('#5a3320'), hexc('#2f1a10'))), 'head_vendor': lambda: person(VENDOR, sun_hat, lashes=False),
     'outfit_dad': dad_clothes, 'outfit_lady': lady_clothes, 'outfit_vendor': vendor_clothes}

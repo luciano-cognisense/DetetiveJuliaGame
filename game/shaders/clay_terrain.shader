@@ -38,6 +38,10 @@ uniform float raw = 0.0;
 uniform float planks = 0.0;
 uniform float cobbles = 0.0;
 uniform float stars = 0.0;
+// Mundo 2: o mar raso das pedras, as lajotas do calçadão e as ondinhas da areia molhada
+uniform float water = 0.0;
+uniform float tiles = 0.0;
+uniform float ripples = 0.0;
 
 // Marcas de polegar no topo dos platôs (mais fundas na neve)
 uniform float thumbs = 0.6;
@@ -140,6 +144,41 @@ void fragment() {
 		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
 		vec3 stone = mix(col * vec3(0.90, 0.90, 1.0), col * vec3(1.10, 1.04, 1.08), tone);
 		col = mix(col, stone * (1.0 - 0.50 * round_edge), floor_mask);
+	}
+	if (water > 0.5 && floor_mask > 0.0) {
+		// Pinceladas brancas que ondulam, como o mar do desenho
+		vec2 p = world_pos.xz;
+		float t = TIME * 0.55;
+		float bend = 0.30 * sin(p.x * 0.9 + t) + 0.18 * sin(p.x * 2.1 - t * 1.3) + relief.x * 0.12;
+		float row = p.y * 0.85 + bend * 0.85;
+		float id = floor(row);
+		float reach = sin(p.x * (0.75 + 0.22 * sin(id * 7.3)) + id * 4.1 + t * (0.5 + 0.3 * sin(id * 3.7)));
+		float foam = (1.0 - smoothstep(0.02, 0.085, abs(fract(row) - 0.5))) * smoothstep(0.15, 0.65, reach);
+		float deep = 0.5 + 0.5 * sin(p.x * 0.55 + 1.4 * sin(p.y * 0.42 + t * 0.4));
+		vec3 sea = mix(col * vec3(0.72, 0.88, 0.95), col * vec3(1.12, 1.05, 1.02), deep);
+		push += vec3(cos(p.x * 2.3 + t * 2.0), 0.0, cos(row * 6.28)) * 0.10 * floor_mask;
+		col = mix(col, mix(sea, vec3(0.92, 0.98, 1.0), foam * 0.80), floor_mask);
+	}
+	if (tiles > 0.5 && floor_mask > 0.0) {
+		// Lajotas grandes, com uma faixa de barro a cada quatro
+		vec2 b = world_pos.xz * vec2(0.5, 1.0) + relief.xy * 0.02;
+		b.x += 0.5 * mod(floor(b.y), 2.0);
+		vec2 f = fract(b) - 0.5;
+		vec2 e = smoothstep(vec2(0.47, 0.44), vec2(0.5), abs(f)) * sign(f);
+		push -= vec3(e.x, 0.0, e.y) * 0.45 * floor_mask;
+		float groove = max(abs(e.x), abs(e.y));
+		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
+		float band = step(mod(floor(b.y), 4.0), 0.5);
+		vec3 stone = mix(col * (0.92 + 0.12 * tone), vec3(0.62, 0.25, 0.13) * (0.90 + 0.18 * tone), band * 0.75);
+		col = mix(col, stone * (1.0 - 0.40 * groove * groove), floor_mask);
+	}
+	if (ripples > 0.5 && floor_mask > 0.0) {
+		// Areia molhada com as marcas da maré
+		vec2 p = world_pos.xz;
+		float wave = p.y * 7.0 + 1.6 * sin(p.x * 0.8 + 0.7 * sin(p.y * 0.6)) + 0.6 * sin(p.x * 2.3);
+		push += vec3(0.0, 0.0, cos(wave)) * 0.16 * floor_mask;
+		float wet = 0.5 + 0.5 * sin(p.x * 0.5 + 1.8 * sin(p.y * 0.35 + 0.8));
+		col *= mix(1.0, (0.88 + 0.16 * wet) * (0.96 + 0.05 * sin(wave)), floor_mask);
 	}
 	col = mix(col, vec3(0.21, 0.19, 0.17), raw);
 	vec3 n = normalize(wn - push);

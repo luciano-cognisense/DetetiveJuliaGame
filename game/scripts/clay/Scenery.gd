@@ -15,31 +15,37 @@ const SIZES = {
 	"column": [0.45, 0.45, 1.4], "column_broken": [0.65, 0.65, 0.8], "arch": [1.4, 0.4, 2.2], "torch": [0.3, 0.3, 1.4], "fern": [0.5, 0.5, 0.3], "puddle": [1.0, 1.0, 0.05],
 	"tree": [0.6, 0.6, 2.0], "mushroom": [0.5, 0.4, 0.75], "mushroom_pink": [0.5, 0.4, 0.75], "cart": [1.0, 0.5, 1.0], "crystal_blue": [0.55, 0.55, 1.0], "crystal_pink": [0.55, 0.55, 1.3],
 	"barrel_cactus": [0.5, 0.4, 0.6], "cactus": [0.55, 0.4, 1.4], "tent": [1.1, 1.2, 1.6], "bones": [0.75, 0.45, 0.4], "pots": [0.5, 0.4, 0.65], "camel": [0.95, 0.4, 1.4], "palm": [0.8, 0.8, 1.7],
-	"oasis": [1.0, 1.0, 0.05], "flag": [0.3, 0.2, 1.3], "flower": [0.3, 0.3, 0.3], "flower_winter": [0.3, 0.3, 0.3], "grass": [0.35, 0.25, 0.3], "grass_frozen": [0.35, 0.25, 0.3],
+	"oasis": [1.0, 1.0, 0.05], "flag": [0.3, 0.2, 1.3], "flower": [0.42, 0.42, 0.55], "flower_winter": [0.3, 0.3, 0.3], "grass": [0.35, 0.25, 0.3], "grass_frozen": [0.35, 0.25, 0.3],
 	"armchair": [0.68, 0.52, 1.1], "plant": [0.48, 0.48, 1.15], "bed_didi": [0.7, 1.05, 1.0], "rug_didi": [1.0, 0.9, 0.08], "phone": [0.38, 0.34, 0.45],
 	"bed_gaia": [0.7, 1.05, 1.0], "rug_gaia": [1.0, 0.9, 0.08], "bunny": [0.38, 0.4, 1.0], "rocket": [0.4, 0.4, 1.1],
 	"house": [1.1, 0.82, 1.9], "house_2": [1.0, 0.82, 2.2], "streetlamp": [0.34, 0.34, 2.4], "bush": [0.58, 0.42, 0.6], "bench": [0.72, 0.38, 0.85], "fence": [1.04, 0.14, 0.75], "mailbox": [0.28, 0.3, 0.95], "hoop": [0.54, 0.5, 2.05],
+	"bike": [0.64, 0.34, 0.85], "ring_stand": [0.36, 0.24, 1.2], "seagull": [0.24, 0.38, 0.7], "crab": [0.5, 0.3, 0.65], "starfish": [0.34, 0.34, 0.1], "shells": [0.32, 0.3, 0.16], "tide_pool": [0.9, 0.76, 0.14], "seaweed": [0.36, 0.3, 0.55],
+	"coco_cart": [0.82, 0.62, 1.75], "parasol": [0.76, 0.76, 1.55], "beach_ball": [0.3, 0.3, 0.55], "surfboard": [0.36, 0.24, 1.3], "bucket": [0.42, 0.34, 0.42], "stall": [1.45, 0.86, 2.5], "flag_sea": [0.3, 0.2, 1.3],
 	"pebble": [0.35, 0.3, 0.2], "pebble_snow": [0.35, 0.3, 0.2]}
 
 # modelo, quantos, escala, giro máximo, perto do tabuleiro?
 const SETS = {
 	1: [["bed", 1, 1.05, 0.12, false], ["shelf", 2, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug", 2, 1.0, 0.5, false], ["teddy", 2, 1.0, 0.5, true],
 		["ball_star", 3, 1.0, PI, false], ["duck", 2, 1.0, 0.7, false], ["toy_car", 2, 1.0, 0.8, false], ["books", 4, 1.0, 0.9, false]],
-	2: [["arch", 1, 1.0, 0.3, false], ["torch", 4, 1.0, 0.4, true], ["column", 3, 1.0, 0.8, true], ["column_broken", 3, 1.0, 1.5, false], ["puddle", 3, 1.0, 1.2, false], ["tree", 4, 1.0, PI, false],
-		["fern", 14, 1.0, PI, false], ["flower", 9, 1.0, 0.6, false], ["grass", 9, 1.0, 0.6, false], ["pebble", 4, 1.0, PI, false]],
 	3: [["cart", 1, 1.0, 0.3, true], ["mushroom", 7, 1.1, 0.7, true], ["mushroom_pink", 6, 1.1, 0.7, true], ["crystal_blue", 4, 1.1, PI, false], ["crystal_pink", 5, 1.0, PI, false], ["pebble", 7, 1.0, PI, false]],
 	4: [["tent", 1, 1.0, 0.4, false], ["torch", 3, 1.0, 0.4, true], ["oasis", 1, 1.15, 0.6, false], ["palm", 4, 1.0, PI, false], ["camel", 1, 0.95, 0.4, true], ["bones", 1, 1.0, 0.5, false], ["pots", 2, 1.0, 0.6, true],
 		["cactus", 4, 0.9, 0.6, false], ["barrel_cactus", 5, 1.0, 0.8, true], ["grass", 6, 1.0, 0.6, false], ["pebble", 6, 1.0, PI, false]],
 }
-# O Mundo 1 tem um conjunto para cada lugar (ClayKit.PLACES). Nenhum usa os obstáculos do mesmo lugar
-const PLACE_SETS = [
-	SETS[1],
-	[["bed_didi", 1, 1.05, 0.12, false], ["armchair", 2, 1.0, 0.35, false], ["shelf", 2, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_didi", 2, 1.0, 0.5, false], ["plant", 3, 1.0, PI, false],
-		["phone", 1, 1.0, 0.4, true], ["ball_star", 2, 1.0, PI, false], ["duck", 1, 1.0, 0.7, false], ["books", 4, 1.0, 0.9, false]],
-	[["bed_gaia", 1, 1.05, 0.12, false], ["shelf", 1, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_gaia", 2, 1.0, 0.5, false], ["bunny", 2, 1.0, 0.5, true], ["rocket", 3, 1.0, 0.8, false],
-		["teddy", 2, 1.0, 0.5, false], ["toy_car", 2, 1.0, 0.8, false], ["ball_star", 2, 1.0, PI, false], ["books", 3, 1.0, 0.9, false]],
-	[["house", 2, 1.0, 0.10, false], ["house_2", 2, 1.0, 0.10, false], ["streetlamp", 5, 1.0, 0.6, true], ["bench", 2, 1.0, 0.3, false], ["mailbox", 2, 1.0, 0.4, true], ["fence", 5, 1.0, 0.12, false], ["bush", 9, 1.0, 0.8, false]],
-]
+# Os mundos com história têm um conjunto para cada lugar (ClayKit.PLACES). Nenhum usa os obstáculos do mesmo lugar
+const PLACE_SETS = {
+	1: [
+		SETS[1],
+		[["bed_didi", 1, 1.05, 0.12, false], ["armchair", 2, 1.0, 0.35, false], ["shelf", 2, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_didi", 2, 1.0, 0.5, false], ["plant", 3, 1.0, PI, false],
+			["phone", 1, 1.0, 0.4, true], ["ball_star", 2, 1.0, PI, false], ["duck", 1, 1.0, 0.7, false], ["books", 4, 1.0, 0.9, false]],
+		[["bed_gaia", 1, 1.05, 0.12, false], ["shelf", 1, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_gaia", 2, 1.0, 0.5, false], ["bunny", 2, 1.0, 0.5, true], ["rocket", 3, 1.0, 0.8, false],
+			["teddy", 2, 1.0, 0.5, false], ["toy_car", 2, 1.0, 0.8, false], ["ball_star", 2, 1.0, PI, false], ["books", 3, 1.0, 0.9, false]],
+		[["house", 2, 1.0, 0.10, false], ["house_2", 2, 1.0, 0.10, false], ["streetlamp", 5, 1.0, 0.6, true], ["bench", 2, 1.0, 0.3, false], ["mailbox", 2, 1.0, 0.4, true], ["fence", 5, 1.0, 0.12, false], ["bush", 9, 1.0, 0.8, false]],
+	],
+	2: [
+		[["bike", 1, 1.35, 0.35, true], ["palm", 3, 1.0, PI, false], ["ring_stand", 3, 1.0, 0.3, true], ["bench", 2, 1.0, 0.3, false], ["bush", 8, 1.0, 0.8, false], ["seagull", 3, 0.95, 0.9, true], ["flower", 9, 1.0, 0.6, false], ["grass", 9, 1.0, 0.6, false]],
+		[["tide_pool", 2, 1.0, 0.4, false], ["crab", 2, 0.85, 0.5, true], ["seagull", 4, 0.95, 0.9, true], ["starfish", 7, 1.1, PI, false], ["shells", 6, 1.1, PI, false], ["seaweed", 9, 1.0, PI, false]],
+		[["coco_cart", 1, 1.05, 0.3, false], ["palm", 4, 1.0, PI, false], ["bench", 3, 1.0, 0.25, false], ["streetlamp", 4, 1.0, 0.6, true], ["bike", 1, 1.35, 0.35, false], ["bush", 8, 1.0, 0.8, false], ["seagull", 2, 0.95, 0.9, true], ["flower", 8, 1.0, 0.6, false], ["grass", 9, 1.0, 0.6, false]],
+		[["stall", 1, 1.0, 0.08, false], ["parasol", 3, 1.1, 0.6, false], ["palm", 3, 1.0, PI, false], ["surfboard", 2, 1.05, 0.5, true], ["beach_ball", 3, 1.05, PI, true], ["bucket", 3, 1.15, 0.8, true], ["crab", 1, 0.8, 0.5, false], ["seagull", 2, 0.95, 0.9, false], ["starfish", 4, 1.0, PI, false], ["shells", 6, 1.05, PI, false]]]}
 const HALOS = {"streetlamp": [Color("ffc766"), 5.2, 0.62], "house": [Color("ffb04c"), 3.4, 0.24], "house_2": [Color("ffb04c"), 3.4, 0.24], "lights": [Color("ffc766"), 3.6, 0.30], "torch": [Color("ff8a2e"), 3.6, 0.55], "mushroom": [Color("28c7e9"), 2.4, 0.42], "mushroom_pink": [Color("f05cd0"), 2.4, 0.38],
 	"nightstand": [Color("ffc05c"), 4.2, 0.42], "tent": [Color("ffa04a"), 3.4, 0.32], "cart": [Color("9d8cff"), 3.2, 0.34], "crystal_blue": [Color("5a62ff"), 2.4, 0.3], "crystal_pink": [Color("d05cf0"), 2.4, 0.3]}
 
@@ -119,7 +125,7 @@ func decorate(seed_value, visible):
 				spots.append(Vector2(x, y))
 	# Fases com pouco platô à vista recebem menos enfeites miúdos
 	var share = clamp(spots.size() / 150.0, 0.35, 1.0)
-	for entry in PLACE_SETS[ClayKit.place] if _stage == 1 else SETS[_stage]:
+	for entry in PLACE_SETS[_stage][ClayKit.place] if PLACE_SETS.has(_stage) else SETS[_stage]:
 		var count = entry[1] if entry[1] <= 2 else int(ceil(entry[1] * share))
 		var order = _shuffled(spots, entry[4])
 		for spot in order:

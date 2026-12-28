@@ -1,11 +1,12 @@
 extends Node
-# Armário da Júlia: roupas ganhas com medalhas de ouro e a lanterna, escondida em uma fase.
+# Armário da Júlia: roupas ganhas com medalhas de ouro e o que estava escondido nas fases.
 
 
 const Room = preload("res://scripts/clay/Room.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
-const COLUMNS = 3
-const SPACING = Vector2(132, 116)
+const COLUMNS = 4
+const SPACING = Vector2(101, 112)
+const SIZE = 0.44
 
 var _room = Room.new()
 var _buttons = []
@@ -20,7 +21,7 @@ func _ready():
 	Sound.set_tracks(["theme"])
 	for i in range(Wardrobe.ITEMS.size()):
 		var button = TouchScreenButton.new()
-		button.scale = Vector2(0.5, 0.5)
+		button.scale = Vector2(SIZE, SIZE)
 		button.position = Vector2(i % COLUMNS, i / COLUMNS) * SPACING
 		button.connect("pressed", self, "_on_Item_pressed", [Wardrobe.ITEMS[i]])
 		$Items.add_child(button)

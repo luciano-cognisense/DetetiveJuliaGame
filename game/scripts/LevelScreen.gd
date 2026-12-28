@@ -612,17 +612,17 @@ func _is_pushing_movable_object():
 
 # A última fase do caso: quem vence vê o final
 func _ends_case():
-	return GlobalService.current_stage_index == 1 and GlobalService.current_level_index == 24
+	return Casebook.SCENES.has(GlobalService.current_stage_index) and GlobalService.current_level_index == 24
 
 
 func _play_ending():
 	GlobalService.casebook_exit = "res://scenes/screens/LevelSelectionScreen.tscn"
-	GlobalService.play_story("ending", "res://scenes/screens/CasebookScreen.tscn")
+	GlobalService.play_story(Casebook.SCENES[GlobalService.current_stage_index][-1], "res://scenes/screens/CasebookScreen.tscn")
 
 
 # Sair da última fase vencida sem ter visto o final também leva a ele
 func _owes_ending():
-	return _ends_case() and level_is_finished and not level_is_lost and not Casebook.has_seen("ending")
+	return _ends_case() and level_is_finished and not level_is_lost and not Casebook.is_solved(GlobalService.current_stage_index)
 
 
 func _on_Menu_pressed():

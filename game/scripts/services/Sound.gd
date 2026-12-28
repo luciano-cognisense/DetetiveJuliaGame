@@ -14,7 +14,7 @@ const VARIATION = {"bump": 0.05, "push": 0.05, "step": 0.09, "swipe": 0.05, "tap
 const EFFECTS = [
 	"tap", "back", "blocked", "swipe", "wear_on", "wear_off", "new_item", "treasure", "lose", "title", "assemble", "hole_in", "hole_out", "wind",
 	"step_room", "slide_away", "step_grass", "step_crystal", "medal_bronze", "medal_silver", "medal_gold",
-	"push_1", "push_2", "push_3", "push_4", "bump_1_1", "bump_1_2", "bump_1_3", "bump_2_1", "bump_2_2", "bump_2_3",
+	"quack", "bark", "growl", "splash", "bike_bell", "push_1", "push_2", "push_3", "push_4", "bump_1_1", "bump_1_2", "bump_1_3", "bump_2_1", "bump_2_2", "bump_2_3",
 	"bump_3_1", "bump_3_2", "bump_3_3", "bump_4_1", "bump_4_2", "bump_4_3"]
 
 # Usado pelos testes automáticos

@@ -150,9 +150,9 @@ def stroke(c, pts, w):
 
 WHITE, NAVY, BLUE = rgb('#f7f3ea'), rgb('#4b3a86'), rgb('#5a3fa8')
 PAPER, FRAME = rgb('#f8efdc'), rgb('#b9733a')
-STAGE = {1: (rgb('#a98be0'), rgb('#5a3fa8')), 2: (rgb('#6fc44c'), rgb('#2f8a35')),
+STAGE = {1: (rgb('#a98be0'), rgb('#5a3fa8')), 2: (rgb('#4fbfd0'), rgb('#1c7f98')),
          3: (rgb('#c77fd6'), rgb('#8a3f9d')), 4: (rgb('#f7b13c'), rgb('#cf7d1a'))}
-NAMES = {1: ['O Ladrão', 'de Sono'], 2: ['Caso 2'], 3: ['Caso 3'], 4: ['Caso 4']}
+NAMES = {1: ['O Ladrão', 'de Sono'], 2: ['O Mistério', 'da Bota'], 3: ['Caso 3'], 4: ['Caso 4']}
 
 
 def slab(c, x, y, w, h, color, r=18):
@@ -398,30 +398,40 @@ def others():
 
 
 def cards():
-    """Cartões dos mundos. O pronto mostra o quarto fotografado; os outros, um mistério ainda na argila crua."""
+    """Cartões dos mundos. O pronto mostra um lugar da história, fotografado; os outros, um mistério ainda na argila crua."""
+    ready = (1, 2)
     for i, (light, dark) in STAGE.items():
-        ready = i == 1
-        c = Canvas(160, 400, i * 3)
-        c.clay(rrect(c, 3, 3, 153, 391, 26), dark if ready else rgb('#8b8580'), bevel=9, shadow=4, strength=1.5, wobble=1.4)
-        if ready:
-            photo = Image.open(f'{CARDS}/card{i}.png').convert('RGB').resize((c.w, c.h), Image.LANCZOS)
-            win = rrect(c, 13, 13, 143, 380, 18)
-            m = win > .5
-            c.rgb[m] = lin(np.asarray(photo) / 255.)[m]
-            # sombra da moldura sobre a foto
-            edge = gaussian_filter(1 - np.roll(win, (int(3 * K), int(2 * K)), (0, 1)), 2.2 * K)
-            c.rgb[m] *= (1 - .75 * np.clip(edge, 0, 1))[m][:, None]
-        else:
-            c.clay(rrect(c, 13, 13, 143, 380, 18), rgb('#6f6a72'), bevel=6, shadow=0, strength=1.6, wobble=1.2)
-            c.clay(text(c, 78, 185, '?', 130), light * .55 + rgb('#8b8580') * .45, bevel=11, shadow=4, strength=1.2, wobble=.9)
-            c.clay(text(c, 78, 300, 'Em breve', 22), WHITE, bevel=4, shadow=2.4, strength=.5, wobble=.3)
-        t = 0
-        for k, line in enumerate(NAMES[i]):
-            t = np.maximum(t, text(c, 78, (48 if len(NAMES[i]) == 1 else 38) + k * 28, line, 25, spacing=.4))
-        c.clay(t, WHITE, bevel=4.5, shadow=2.6, strength=.6, wobble=.35)
-        c.save(f'{GUI}/buttons/ButtonStage{i}.png')
-        if not ready:
-            c.save(f'{GUI}/others/DisabledStage{i}.png')
+        # O mundo pronto também tem a versão trancada, com o preço em medalhas desenhado pela tela
+        for locked in ((False, True) if i in ready and i > 1 else (i not in ready,)):
+            c = Canvas(160, 400, i * 3)
+            c.clay(rrect(c, 3, 3, 153, 391, 26), rgb('#8b8580') if locked else dark, bevel=9, shadow=4, strength=1.5, wobble=1.4)
+            if locked:
+                c.clay(rrect(c, 13, 13, 143, 380, 18), rgb('#6f6a72'), bevel=6, shadow=0, strength=1.6, wobble=1.2)
+                c.clay(text(c, 78, 185, '?', 130), light * .55 + rgb('#8b8580') * .45, bevel=11, shadow=4, strength=1.2, wobble=.9)
+                if i in ready:
+                    medal(c, 48, 304, .62, GOLD)
+                else:
+                    c.clay(text(c, 78, 300, 'Em breve', 22), WHITE, bevel=4, shadow=2.4, strength=.5, wobble=.3)
+            else:
+                photo = Image.open(f'{CARDS}/card{i}.png').convert('RGB').resize((c.w, c.h), Image.LANCZOS)
+                win = rrect(c, 13, 13, 143, 380, 18)
+                m = win > .5
+                c.rgb[m] = lin(np.asarray(photo) / 255.)[m]
+                if i == 2:
+                    # O céu claro escurece no alto, para o título aparecer
+                    fade = np.clip(1 - np.linspace(0, c.h / K, c.h) / 130, 0, 1)[:, None, None] ** .8
+                    c.rgb = np.where(m[..., None], c.rgb * (1 - .80 * fade) + lin(rgb('#155a86')) * .80 * fade, c.rgb)
+                # sombra da moldura sobre a foto
+                edge = gaussian_filter(1 - np.roll(win, (int(3 * K), int(2 * K)), (0, 1)), 2.2 * K)
+                c.rgb[m] *= (1 - .75 * np.clip(edge, 0, 1))[m][:, None]
+            t = 0
+            for k, line in enumerate(NAMES[i]):
+                t = np.maximum(t, text(c, 78, (48 if len(NAMES[i]) == 1 else 38) + k * 28, line, 25 if len(line) < 10 else 23, spacing=.4))
+            c.clay(t, WHITE, bevel=4.5, shadow=2.6, strength=.6, wobble=.35)
+            if not locked or i not in ready:
+                c.save(f'{GUI}/buttons/ButtonStage{i}.png')
+            if locked:
+                c.save(f'{GUI}/others/DisabledStage{i}.png')
 
 
 def icons():
@@ -453,7 +463,7 @@ def icons():
 
 
 # Peças do armário e quantas medalhas de ouro cada uma pede (as mesmas de scripts/clay/Wardrobe.gd)
-WEAR = {'outfit_detective': 0, 'outfit_pajama': 2, 'outfit_coral': 4, 'outfit_stripes': 6, 'hat': 0, 'hand_lantern': 0}
+WEAR = {'outfit_detective': 0, 'outfit_pajama': 2, 'outfit_coral': 4, 'outfit_stripes': 6, 'hat': 0, 'hand_lantern': 0, 'hat_straw': 0}
 
 
 def level_badge(icon, color, path):
@@ -533,7 +543,7 @@ def print_photo(c, image, x, y, w, h):
 def casebook():
     """Caderno da Júlia: as fotos das pistas, as cenas da história e os ícones. Só entra o que já foi fotografado."""
     ready = lambda name: os.path.exists(f'{CARDS}/{name}.png')
-    for name in filter(ready, ('clue_1', 'clue_2', 'clue_3')):
+    for name in filter(ready, ('clue_1', 'clue_2', 'clue_3', 'clue_4', 'clue_5', 'clue_6')):
         photo = Image.open(f'{CARDS}/{name}.png').convert('RGB')
         os.makedirs(f'{GUI}/casebook', exist_ok=True)
         photo.resize((PHOTO_W * S, PHOTO_H * S), Image.LANCZOS).save(f'{GUI}/casebook/{name}.png')
@@ -545,7 +555,7 @@ def casebook():
     c.clay(rrect(c, 4, 4, 187, 142, 8), rgb('#c9beb0'), bevel=4, shadow=3, strength=1.2, wobble=.8)
     c.clay(text(c, 95, 72, '?', 80), rgb('#a3988c'), bevel=7, shadow=1.5, strength=.8, wobble=.6)
     c.save(f'{GUI}/casebook/ClueLocked.png')
-    for name in ('SceneLocked', *filter(ready, ('opening', 'scene_2', 'scene_3', 'scene_4', 'ending'))):
+    for name in ('SceneLocked', *filter(ready, ('opening', 'scene_2', 'scene_3', 'scene_4', 'ending', 'boot_opening', 'boot_rocks', 'boot_lady', 'boot_dog', 'boot_ending'))):
         # Quadrinho de filme, com os furos em cima e embaixo
         locked = name == 'SceneLocked'
         c = Canvas(114, 86, 11)
@@ -562,18 +572,25 @@ def casebook():
     c.clay(rrect(c, 5, 5, PHOTO_W + 35, PHOTO_H + 60, 12), WHITE, bevel=8, shadow=5, strength=1.0, wobble=1.0)
     c.save(f'{GUI}/casebook/PhotoPaper.png')
 
-    c = Canvas(664, 420, 42)
-    c.clay(rrect(c, 5, 5, 655, 409, 34), rgb('#2f9d92'), bevel=12, shadow=5, strength=1.6, wobble=1.8)
-    c.clay(rrect(c, 20, 19, 640, 394, 24), PAPER, bevel=7, shadow=2, strength=1.5, wobble=1.4)
-    c.clay(text(c, 330, 50, 'Caso 1: O Ladrão de Sono', 31), BLUE, bevel=5, shadow=2.2, strength=.7, wobble=.4)
-    c.clay(text(c, 330, 262, 'A história', 26), rgb('#c9632f'), bevel=4, shadow=2, strength=.6, wobble=.4)
-    c.save(f'{GUI}/casebook/Panel.png')
+    for i in (1, 2):
+        # O papel é o mesmo em todas as páginas, para só a tinta mudar ao virar
+        c = Canvas(664, 420, 42)
+        c.clay(rrect(c, 5, 5, 655, 409, 34), rgb('#2f9d92'), bevel=12, shadow=5, strength=1.6, wobble=1.8)
+        c.clay(rrect(c, 20, 19, 640, 394, 24), PAPER, bevel=7, shadow=2, strength=1.5, wobble=1.4)
+        c.clay(text(c, 330, 50, f'Caso {i}: ' + ' '.join(NAMES[i]), 29), BLUE, bevel=5, shadow=2.2, strength=.7, wobble=.4)
+        c.clay(text(c, 330, 262, 'A história', 26), rgb('#c9632f'), bevel=4, shadow=2, strength=.6, wobble=.4)
+        c.save(f'{GUI}/casebook/Panel{i}.png')
+    for name, flip in (('PageNext', 1), ('PagePrevious', -1)):
+        c = Canvas(56, 56, 13)
+        c.clay(circle(c, 27, 27, 23), rgb('#ef6f5a'), bevel=7, shadow=3, strength=.8, wobble=.6)
+        c.clay(poly(c, *[(27 + flip * x, 27 + y) for x, y in ((-7, -12), (-7, 12), (13, 0))]), WHITE, bevel=3, shadow=1.5, strength=.4, wobble=.3)
+        c.save(f'{GUI}/casebook/{name}.png')
 
     c = Canvas(160, 50, 3)
     c.clay(text(c, 78, 24, 'Pista nova!', 22), rgb('#1f8f84'), bevel=4, shadow=2, strength=.6, wobble=.35)
     c.save(f'{GUI}/casebook/NewClue.png')
     level_badge(icon_magnifier, rgb('#2f9d92'), 'casebook/ClueBadge')
-    for name in ('clue', 'clue_sleep', 'clue_scrap'):
+    for name in ('clue', 'clue_sleep', 'clue_scrap', 'clue_bite', 'clue_paw', 'clue_fur'):
         for state in ('Locked', 'Off'):
             card(name, f'casebook/{name}', state, seed=5)
     c = Canvas(196, 52, 12)
@@ -585,13 +602,14 @@ def casebook():
 def guess():
     """Tela de palpite: o painel e um cartão para cada suspeito."""
     os.makedirs(f'{GUI}/guess', exist_ok=True)
-    c = Canvas(700, 424, 43)
-    c.clay(rrect(c, 5, 5, 691, 413, 34), FRAME, bevel=12, shadow=5, strength=1.6, wobble=1.8)
-    c.clay(rrect(c, 20, 19, 676, 398, 24), PAPER, bevel=7, shadow=2, strength=1.5, wobble=1.4)
-    c.clay(text(c, 348, 54, 'Quem é o ladrão de sono?', 35), BLUE, bevel=5, shadow=2.2, strength=.7, wobble=.4)
-    c.clay(text(c, 348, 172, 'Dê o seu palpite!', 24), rgb('#c9632f'), bevel=4, shadow=2, strength=.6, wobble=.4)
-    c.save(f'{GUI}/guess/Panel.png')
-    for name, label, color in (('cat', 'Gato', '#f2b36a'), ('bandit', 'Bandido', '#9fb4ea'), ('owl', 'Coruja', '#c3a6e6')):
+    for i, question in ((1, 'Quem é o ladrão de sono?'), (2, 'Quem pegou a bota?')):
+        c = Canvas(700, 424, 43)
+        c.clay(rrect(c, 5, 5, 691, 413, 34), FRAME, bevel=12, shadow=5, strength=1.6, wobble=1.8)
+        c.clay(rrect(c, 20, 19, 676, 398, 24), PAPER, bevel=7, shadow=2, strength=1.5, wobble=1.4)
+        c.clay(text(c, 348, 54, question, 35), BLUE, bevel=5, shadow=2.2, strength=.7, wobble=.4)
+        c.clay(text(c, 348, 172, 'Dê o seu palpite!', 24), rgb('#c9632f'), bevel=4, shadow=2, strength=.6, wobble=.4)
+        c.save(f'{GUI}/guess/Panel{i}.png')
+    for name, label, color in (('cat', 'Gato', '#f2b36a'), ('bandit', 'Bandido', '#9fb4ea'), ('owl', 'Coruja', '#c3a6e6'), ('seagull', 'Gaivota', '#7cc3e0'), ('dog', 'Cachorro', '#a9cf74'), ('crab', 'Caranguejo', '#f3c56b')):
         photo = Image.open(f'{CARDS}/suspect_{name}.png').convert('RGBA')
         photo = photo.crop(photo.getbbox())
         c = Canvas(180, 194, len(name))
@@ -605,7 +623,7 @@ def guess():
         sh = gaussian_filter(np.roll(pic[..., 3], (int(3 * K), int(2 * K)), (0, 1)), 2 * K)[..., None] * .45 * c.a[..., None]
         c.rgb = c.rgb * (1 - sh) * (1 - a) + lin(pic[..., :3]) * a
         c.a = np.maximum(c.a, pic[..., 3])
-        c.clay(text(c, 88, 166, label, 25), WHITE, bevel=5, shadow=2.4, strength=.6, wobble=.4)
+        c.clay(text(c, 88, 166, label, 25 if len(label) < 9 else 22), WHITE, bevel=5, shadow=2.4, strength=.6, wobble=.4)
         c.save(f'{GUI}/guess/{name}.png')
 
 

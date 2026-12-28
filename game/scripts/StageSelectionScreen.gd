@@ -44,8 +44,9 @@ func _on_Back_pressed():
 func _on_StageButton_pressed(stage_index):
 	if DataService._get_stage_enabled(stage_index):
 		GlobalService.current_stage_index = stage_index
-		if stage_index == 1 and not Casebook.has_seen("opening"):
-			GlobalService.play_story("opening", LEVELS)
+		var opening = Casebook.SCENES[stage_index][0]
+		if not Casebook.has_seen(opening):
+			GlobalService.play_story(opening, LEVELS)
 		else:
 			get_tree().change_scene(LEVELS)
 	else:
