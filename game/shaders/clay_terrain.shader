@@ -36,6 +36,7 @@ uniform float bricks = 0.0;
 uniform float raw = 0.0;
 // Quarto da Júlia: tábuas no chão e estrelas douradas no tapete dos platôs
 uniform float planks = 0.0;
+uniform float cobbles = 0.0;
 uniform float stars = 0.0;
 
 // Marcas de polegar no topo dos platôs (mais fundas na neve)
@@ -127,6 +128,18 @@ void fragment() {
 		float groove = max(abs(e.x), abs(e.y));
 		float tone = fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5);
 		col *= mix(1.0, (0.92 + 0.16 * tone) * (1.0 - 0.38 * groove * groove), floor_mask);
+	}
+	if (cobbles > 0.5 && floor_mask > 0.0) {
+		// Pedras arredondadas do calçamento, cada uma do seu tom
+		vec2 b = world_pos.xz * vec2(1.35, 1.9) + relief.xy * 0.05;
+		b.x += 0.5 * mod(floor(b.y), 2.0) + 0.16 * sin(floor(b.y) * 5.3);
+		vec2 f = fract(b) - 0.5;
+		vec2 q = pow(abs(f) / vec2(0.47, 0.45), vec2(3.5));
+		float round_edge = smoothstep(0.35, 1.05, q.x + q.y);
+		push -= vec3(sign(f.x) * q.x, 0.0, sign(f.y) * q.y) * 0.42 * (1.0 - step(1.05, q.x + q.y)) * floor_mask;
+		float tone = fract(sin(dot(floor(b), vec2(12.99, 78.23))) * 437.5);
+		vec3 stone = mix(col * vec3(0.90, 0.90, 1.0), col * vec3(1.10, 1.04, 1.08), tone);
+		col = mix(col, stone * (1.0 - 0.50 * round_edge), floor_mask);
 	}
 	col = mix(col, vec3(0.21, 0.19, 0.17), raw);
 	vec3 n = normalize(wn - push);

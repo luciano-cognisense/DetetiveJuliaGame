@@ -1,11 +1,13 @@
 extends SceneTree
-# Fotografa a Júlia para conferência: "godot --path game --resolution 2400x1100 -s ../tools/clay/shoot_julia.gd [--set=turn|faces|outfits]"
+# Fotografa a Júlia para conferência: "godot --path game --resolution 2400x1100 -s ../tools/clay/shoot_julia.gd [--set=turn|slide|faces|outfits|cast|cast_back]"
 # Salva em tools/clay/cards/julia_<set>.png
 
 const SETS = {
 	"turn": [[0.0, "stand"], [0.75, "stand"], [PI / 2, "stand"], [PI, "stand"]],
 	"slide": [[0.0, "slide"], [0.9, "slide"], [PI / 2, "slide"], [-0.9, "cheer"]],
 	"outfits": [[0.0, "outfit_detective"], [0.35, "outfit_coral"], [0.35, "outfit_stripes"], [0.0, "outfit_pajama"]],
+	"cast": [[0.3, "didi"], [0.2, "gaia"], [-0.2, "bea"], [-0.3, "bandit_tired"]],
+	"cast_back": [[2.6, "didi"], [2.6, "gaia"], [-0.4, "bandit"], [2.7, "bandit"]],
 	"faces": [[0.0, ["Eyes", "Brows", "Smile"]], [0.0, ["EyesShut", "BrowsUp", "Open"]], [0.0, ["Eyes", "BrowsUp", "Ooh"]], [0.0, ["Eyes", "BrowsSad", "Sad"]]],
 }
 var _frame = 0
@@ -50,7 +52,7 @@ func _build():
 	var faces = _set == "faces"
 	for i in range(4):
 		var shot = SETS[_set][i]
-		var julia = Julia3D.new()
+		var julia = Julia3D.new(shot[1]) if _set.begins_with("cast") else Julia3D.new()
 		julia.translation.x = (i - 1.5) * (0.72 if faces else 0.90)
 		julia.idle_facing = shot[0]
 		stage.add_child(julia)
@@ -60,6 +62,11 @@ func _build():
 		var sway = 0.0
 		if faces:
 			julia.mood = shot[1]
+		elif _set.begins_with("cast"):
+			julia.mood = [["Eyes", "BrowsUp", "Ooh"], ["EyesSleep", "Brows", "Smile"], ["Eyes", "Brows", "Open"], ["Eyes", "BrowsSad", "Sad"]][i]
+			if shot[1] == "bandit":
+				arms = [Vector2(0.5, 0.5), Vector2(0.10, 0.75)]
+				legs = [Vector2(0.1, 0.4), Vector2(0.1, -0.4)]
 		elif shot[1] == "slide":
 			arms = [Vector2(1.75, 0.15), Vector2(1.15, 0.15)]
 			legs = [Vector2(0.24, 0.30), Vector2(0.20, -0.30)]

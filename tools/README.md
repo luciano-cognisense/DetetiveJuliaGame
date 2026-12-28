@@ -46,7 +46,12 @@ As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica 
 ## História, pistas e armário
 
 - `Casebook.gd` lista as cenas (`SCENES`) e as pistas (`CLUES`: fase e casa de cada uma).
-- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. `CasebookScreen.gd` é o caderno: mostra as pistas e repete as cenas.
+- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. Cada cena é um script de `game/scripts/story`, que usa `StoryScene.gd`; `GlobalService.SCENE_BEFORE` diz antes de qual fase ela passa.
+- `GuessScreen.gd` é o palpite antes do flagrante. Não há resposta errada.
+- O Mundo 1 tem quatro lugares, um a cada seis fases: quarto da Júlia, casa da Didi, casa da Gaia e ruas. Cores e obstáculos ficam em `ClayKit.PLACES`, os enfeites em `Scenery.PLACE_SETS` e os palcos das cenas em `Room.PLACES`. Obstáculo de um lugar nunca é enfeite nele.
+- Os outros personagens (`Julia3D.CAST`) usam o corpo da Júlia. Cabeças e roupas: `tools/clay/friends.py`. Móveis, casas e objetos: `tools/clay/places.py`.
+- Para fotografar um instante de uma cena: `shoot_screens.gd --only=scene_2@7.5`.
+- `CasebookScreen.gd` é o caderno: mostra as pistas e repete as cenas.
 - `Room.gd` monta o quarto em 3D usado na tela inicial, no armário, nos cartões e nas cenas.
 - `Wardrobe.gd` lista as roupas e os objetos (`ITEMS`), ganhos por medalha de ouro ou achados numa fase.
 

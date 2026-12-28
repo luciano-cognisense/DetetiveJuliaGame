@@ -48,7 +48,6 @@ func _on_Back_pressed():
 
 func _on_LevelButton_pressed(level_index):
 	if DataService._get_level_enabled(level_index):
-		GlobalService.current_level_index = level_index
-		get_tree().change_scene("res://scenes/screens/LevelScreen.tscn")
+		GlobalService.open_level(level_index)
 	else:
 		Sound.answer("blocked")

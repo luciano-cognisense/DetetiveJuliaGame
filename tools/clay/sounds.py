@@ -418,6 +418,27 @@ def music_room():
     return song.render(1.6, 0.26, (1.0, 0.16))
 
 
+def music_chase():
+    """Mundo 1, nas ruas: o tema do quarto correndo atrás do bandido. Mesmos acordes, passo dobrado."""
+    song = Song(138, 96)
+    chords = "Dm Dm Gm Dm A7 A7 Dm A7 Dm Dm Gm Dm Bb A7 Dm Dm Gm Gm Dm Dm A7 Bb Dm A7"
+    sneak(song, chords, 700, snaps=False)
+    for bar, name in enumerate(chords.split()):
+        for half in range(8):
+            # Passinhos: um chocalho leve, mais forte no contratempo
+            song.add(bar * 4 + half * 0.5, band(noise(1100, 7000 + bar * 8 + half), 3500, 8500) * np.exp(-np.arange(1100) / 190), 0.050 if half % 2 else 0.026, 0.3)
+        for beat in (0, 2):
+            song.add(bar * 4 + beat, thud(150, 70, 0.16, 24, seed=900 + bar), 0.13)
+    run = "D5:.5 A4:.5 D5:.5 F5:.5 E5:.5 D5:.5 E5:.5 C#5:.5 D5:.5 A4:.5 D5:.5 F5:.5 A5:1 -:1 G5:.5 F5:.5 G5:.5 Bb5:.5 A5:.5 G5:.5 F5:.5 G5:.5 A5:1 F5:.5 D5:.5 A4:1 -:1"
+    dash = "E5:.5 C#5:.5 E5:.5 G5:.5 Bb5:1 A5:1 G5:.5 E5:.5 G5:.5 E5:.5 C#5:1 A4:1 D5:.5 E5:.5 F5:.5 G5:.5 A5:1 D6:1 C#6:.5 A5:.5 G5:.5 E5:.5 A5:1 -:1"
+    last = "Bb5:.5 A5:.5 Bb5:.5 F5:.5 D5:1 F5:1 E5:.5 G5:.5 A5:.5 C#6:.5 E5:1 C#5:1 D5:1 A5:1 F5:1 D5:1 D6:2 -:2"
+    leap = "G5:1.5 D5:.5 Bb4:1 D5:1 G5:1.5 Bb5:.5 A5:1 G5:1 F5:1.5 D5:.5 A4:1 D5:1 F5:1.5 A5:.5 G#5:1 A5:1"
+    back = "E5:1.5 C#5:.5 A4:1 C#5:1 F5:1.5 D5:.5 Bb4:1 D5:1 D5:.5 E5:.5 F5:.5 G5:.5 A5:1 F5:1 C#5:.5 E5:.5 G5:.5 E5:.5 A5:1 -:1"
+    for start, text, voice, gain, seed in ((0, run, "marimba", 0.24, 1), (16, dash, "marimba", 0.24, 2), (32, run, "bell", 0.17, 3), (48, last, "bell", 0.17, 4), (64, leap, "kalimba", 0.25, 5), (80, back, "kalimba", 0.25, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.2, 0.20, (1.0, 0.12))
+
+
 def music_forest():
     song = Song(96, 72)
     chords = ["Ab3 C4 Eb4", "Db3 F4 Ab4", "Bb3 Db4 F4", "Eb3 G4 Bb4", "Ab3 C4 Eb4", "F3 Ab3 C4"]
@@ -584,7 +605,7 @@ for _k in ("Bronze", "Silver", "Gold"):
 
 LONG = {
     "theme": (music_theme, -22),
-    "stage_1": (music_room, -25), "stage_2": (music_forest, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
+    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_forest, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
     "ambience_room": (lambda: ambience("room"), -38), "ambience_forest": (lambda: ambience("forest"), -35), "ambience_night": (lambda: ambience("night"), -36),
     "ambience_cave": (lambda: ambience("cave"), -35), "ambience_desert": (lambda: ambience("desert"), -36)}
 

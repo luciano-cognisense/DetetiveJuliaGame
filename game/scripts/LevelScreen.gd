@@ -111,7 +111,7 @@ func _process(delta):
 # Imagem do que a fase esconde, sem o final "Locked" ou "Off"
 func _picture():
 	if clue:
-		return "res://textures/gui/casebook/clue"
+		return "res://textures/gui/casebook/" + clue["model"]
 	if treasure:
 		return "res://textures/gui/collection/" + treasure["id"]
 	return ""
@@ -195,7 +195,7 @@ func _finish_level():
 			Casebook.keep(clue)
 		else:
 			Wardrobe.keep(treasure)
-	if not _next_is_ready():
+	if not _next_is_ready() and not _ends_case():
 		_show_end_of_story()
 	_show_dialog($LevelComplete)
 	$LevelComplete/Medal.texture = load("res://textures/gui/others/atlases/MedalLevelComplete" + _get_medal() + ".tres")
@@ -341,7 +341,8 @@ func _notification(what):
 
 func _on_Back_pressed():
 	if level_is_finished:
-		get_tree().change_scene("res://scenes/screens/LevelSelectionScreen.tscn")
+		_on_Menu_pressed()
+		return
 	if pausing_status == PausingStatus.UNPAUSED :
 		pausing_status = PausingStatus.PAUSING
 		# Interrompe animações
@@ -609,7 +610,25 @@ func _is_pushing_movable_object():
 	return not movable_objects_being_pushed.empty()
 
 
+# A última fase do caso: quem vence vê o final
+func _ends_case():
+	return GlobalService.current_stage_index == 1 and GlobalService.current_level_index == 24
+
+
+func _play_ending():
+	GlobalService.casebook_exit = "res://scenes/screens/LevelSelectionScreen.tscn"
+	GlobalService.play_story("ending", "res://scenes/screens/CasebookScreen.tscn")
+
+
+# Sair da última fase vencida sem ter visto o final também leva a ele
+func _owes_ending():
+	return _ends_case() and level_is_finished and not level_is_lost and not Casebook.has_seen("ending")
+
+
 func _on_Menu_pressed():
+	if _owes_ending():
+		_play_ending()
+		return
 	get_tree().change_scene("res://scenes/screens/LevelSelectionScreen.tscn")
 
 
@@ -618,9 +637,10 @@ func _on_Repeat_pressed():
 
 
 func _on_Next_pressed():
-	if _next_is_ready():
-		GlobalService.current_level_index += 1
-		get_tree().change_scene("res://scenes/screens/LevelScreen.tscn")
+	if _ends_case():
+		_play_ending()
+	elif _next_is_ready():
+		GlobalService.open_level(GlobalService.current_level_index + 1)
 	else:
 		get_tree().change_scene("res://scenes/screens/LevelSelectionScreen.tscn")
 

@@ -30,6 +30,13 @@ const STAGES = {
 		"rock": "rock_sand", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_chest"},
 }
 
+# O que muda no Mundo 1 a cada lugar: quarto da Júlia, casa da Didi, casa da Gaia e as ruas
+const PLACES = [
+	{},
+	{"top": Color("1c6a78"), "top_2": Color("257e8a"), "side": Color("d9703c"), "side_2": Color("f6b566"), "floor": Color("dcae74"), "rock": "cushions", "patch": "patch_shag"},
+	{"top": Color("8a3d86"), "top_2": Color("9c4c98"), "side": Color("c06ab4"), "side_2": Color("f0b0e0"), "floor": Color("cf9a7e"), "rock": "castle", "patch": "patch_shag"},
+	{"top": Color("3f8f52"), "top_2": Color("5ba857"), "side": Color("7d7aa6"), "side_2": Color("b4b0d6"), "floor": Color("a9a4b8"), "floor_gloss": 0.42, "planks": false, "stars": false, "cobbles": true, "reflection": 0.10, "rock": "trash_can"}]
+
 # O clima muda a cada 6 fases: manhã, tarde, pôr do sol e noite (nas cavernas, a cor dos cristais).
 # sun/sky_light/ground_light: cores das luzes; turn: direção do sol; glow: força de lâmpadas e cogumelos
 const DAY = [
@@ -42,7 +49,7 @@ const NIGHT = [
 	{"sun": Color("ffd9a0"), "energy": 0.62, "turn": Vector3(-46, -38, 0), "sky_light": Color("8f8ae0"), "ground_light": Color("a8684a"), "ambient": 0.66, "shadow": Color(0.10, 0.04, 0.18), "glow": 0.75},
 	{"sun": Color("ffc9a8"), "energy": 0.60, "turn": Vector3(-46, -38, 0), "sky_light": Color("a08ad8"), "ground_light": Color("a8604a"), "ambient": 0.66, "shadow": Color(0.12, 0.04, 0.16), "glow": 0.75},
 	{"sun": Color("ffe0a0"), "energy": 0.54, "turn": Vector3(-42, 40, 0), "sky_light": Color("6f8ae0"), "ground_light": Color("7a5a6a"), "ambient": 0.66, "shadow": Color(0.05, 0.04, 0.18), "glow": 0.9},
-	{"sun": Color("8fb0ff"), "energy": 0.52, "turn": Vector3(-46, 38, 0), "sky_light": Color("5a78e8"), "ground_light": Color("4a3f96"), "ambient": 0.68, "shadow": Color(0.03, 0.03, 0.14), "glow": 1.0}]
+	{"sun": Color("c3cdff"), "energy": 0.58, "turn": Vector3(-46, 38, 0), "sky_light": Color("7f90ee"), "ground_light": Color("5f529c"), "ambient": 0.70, "shadow": Color(0.03, 0.03, 0.14), "glow": 1.0}]
 const CAVE = [
 	{"sun": Color("ffe6f6"), "energy": 0.62, "turn": Vector3(-44, -48, 0), "sky_light": Color("9eb3db"), "ground_light": Color("8c6b71"), "ambient": 0.70, "shadow": Color(0.10, 0.07, 0.16), "glow": 0.5},
 	{"sun": Color("b8f4ff"), "energy": 0.54, "turn": Vector3(-50, -30, 0), "sky_light": Color("7fb4e0"), "ground_light": Color("5c6aa0"), "ambient": 0.70, "shadow": Color(0.05, 0.06, 0.20), "glow": 0.7},
@@ -71,6 +78,8 @@ var last_level
 var mood
 # Nas fases as peças aparecem pequenas: usa as malhas leves, para poupar o celular
 var low_detail = false
+# Lugar do Mundo 1 (índice de PLACES); set_mood é quem troca
+var place = 0
 # Contorno escuro nos personagens
 var outlined = true
 var _meshes = {}
@@ -109,8 +118,18 @@ func set_assemble(time = 100.0):
 		m.set_shader_param("assemble", time)
 
 
+# As cores e as peças do lugar onde a fase acontece
+func look(stage):
+	var s = STAGES[stage].duplicate()
+	if stage == 1:
+		for key in PLACES[place]:
+			s[key] = PLACES[place][key]
+	return s
+
+
 # Troca a luz do mundo inteiro. "time": 0 manhã, 1 tarde, 2 pôr do sol, 3 noite
 func set_mood(stage, time):
+	place = time if stage == 1 else 0
 	mood = {1: NIGHT, 3: CAVE}.get(stage, DAY)[time].duplicate()
 	mood["sky"] = SKIES[stage][time]
 	mood["wash"] = NIGHT_WASH[stage] if time == 3 and NIGHT_WASH.has(stage) else [Color.white, 0.0]
@@ -215,7 +234,7 @@ func mesh(model, part = "Mesh"):
 		scene.free()
 	if low_detail and _meshes.has(key + "Low"):
 		return _meshes[key + "Low"]
-	return _meshes[key]
+	return _meshes.get(key)
 
 
 func material(tint = Color.white, gloss = 0.35, raw = 0.0, glow = 0.0, sway = 0.0, flutter = 0.0, boil = 0.0):
@@ -248,7 +267,7 @@ func piece(model, position = Vector3(), rotation_y = 0.0, scale = 1.0, part = "M
 
 
 func terrain_material(stage, raw = 0.0):
-	var s = STAGES[stage]
+	var s = look(stage)
 	var m = ShaderMaterial.new()
 	m.shader = TERRAIN_SHADER
 	var wash = mood["wash"]
@@ -261,6 +280,7 @@ func terrain_material(stage, raw = 0.0):
 	m.set_shader_param("floor_gloss", s["floor_gloss"])
 	m.set_shader_param("bricks", 1.0 if s["bricks"] else 0.0)
 	m.set_shader_param("planks", 1.0 if s.get("planks", false) else 0.0)
+	m.set_shader_param("cobbles", 1.0 if s.get("cobbles", false) else 0.0)
 	m.set_shader_param("stars", 1.0 if s.get("stars", false) else 0.0)
 	m.set_shader_param("raw", raw)
 	m.set_shader_param("thumbs", 0.0 if s.get("stars", false) else 0.6)
@@ -272,8 +292,8 @@ func terrain_material(stage, raw = 0.0):
 func reflection_material(stage):
 	var m = ShaderMaterial.new()
 	m.shader = REFLECTION_SHADER
-	m.set_shader_param("opacity", STAGES[stage]["reflection"])
-	m.set_shader_param("floor_color", STAGES[stage]["floor"])
+	m.set_shader_param("opacity", look(stage)["reflection"])
+	m.set_shader_param("floor_color", look(stage)["floor"])
 	return m
 
 

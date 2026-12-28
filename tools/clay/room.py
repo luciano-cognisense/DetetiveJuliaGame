@@ -42,7 +42,7 @@ def _quilt_stars(y):
             ((-.30, -.10, .085), (.12, .02, .070), (.34, .24, .085), (-.10, .32, .095), (-.36, .52, .065), (.20, .60, .085), (.38, -.18, .055))]
 
 
-def bed():
+def bed(quilt=BLUE, fold=hexc('#8fc0f2'), pillow=hexc('#6fa8ea')):
     def board(p, top, z, h=.055):
         arch = p[1] - top * np.sqrt(np.clip(1 - (p[0] / .80) ** 2, .05, 1))
         return smax(smax(np.abs(p[0]) - .58, arch, .05), np.abs(p[2] - z) - h, .035)
@@ -51,14 +51,14 @@ def bed():
          slab(0, .22, 0, .54, .10, .90, WOOD_D, .03), slab(0, .36, 0, .50, .11, .85, CREAM, .07)]
     for s in (-1, 1):
         P += [ball(s * .56, .74, -.92, .075, WOOD_L), ball(s * .56, .48, .92, .07, WOOD_L)]
-    P.append(egg(0, .52, -.62, .36, .105, .20, hexc('#6fa8ea')))
-    Q = [(lambda p: box(mv(p, 0, .37, .22), .555, .145, .66, .08), BLUE, 0), slab(0, .455, -.37, .555, .085, .10, hexc('#8fc0f2'), .06)] + _quilt_stars(lambda x, z: .515)
+    P.append(egg(0, .52, -.62, .36, .105, .20, pillow))
+    Q = [(lambda p: box(mv(p, 0, .37, .22), .555, .145, .66, .08), quilt, 0), slab(0, .455, -.37, .555, .085, .10, fold, .06)] + _quilt_stars(lambda x, z: .515)
 
     def lump_(p):
         return smin(box(mv(p, 0, .37, .22), .555, .145, .66, .08), ellipsoid(mv(p, 0, .50, .22), .30, .22, .62), .12)
     # O contorno de quem dorme: as estrelas acompanham a altura da colcha
     high = lambda x, z: max(.515, .50 + .22 * np.sqrt(max(0, 1 - (x / .30) ** 2 - ((z - .22) / .62) ** 2)) + .02)
-    C = [(lump_, BLUE, 0), slab(0, .50, -.37, .555, .13, .09, hexc('#8fc0f2'), .08)] + _quilt_stars(high)
+    C = [(lump_, quilt, 0), slab(0, .50, -.37, .555, .13, .09, fold, .08)] + _quilt_stars(high)
     lo, hi = (-.68, -.05, -1.05), (.68, 1.1, 1.05)
     return {'Mesh': split(P, lo, hi, .024, 5200, ao_dist=.2), 'Quilt': split(Q, (-.62, .1, -.56), (.62, .62, .98), .018, 3200, ground=False, ao_dist=.12),
             'Covered': split(C, (-.62, .1, -.56), (.62, .95, .98), .018, 4200, ground=False, ao_dist=.12)}
@@ -93,8 +93,8 @@ def shelf():
     return {'Mesh': split(P, (-.86, -.05, -.24), (.86, 1.2, .26), .021, 6500, ao_dist=.15)}
 
 
-def rug():
-    rings = [(.92, hexc('#3f8fb8')), (.74, CREAM), (.58, hexc('#e8785e')), (.40, CREAM), (.24, hexc('#3f8fb8'))]
+def rug(colors=(hexc('#3f8fb8'), CREAM, hexc('#e8785e'), CREAM, hexc('#3f8fb8'))):
+    rings = list(zip((.92, .74, .58, .40, .24), colors))
     P = [((lambda p, r=r, i=i: smax(length(p[0], p[2] * 1.18) - r, np.abs(p[1]) - .028 - .007 * i, .02)), c, 0) for i, (r, c) in enumerate(rings)]
     return {'Mesh': split(P, (-1.0, -.04, -.9), (1.0, .1, .9), .022, 5200, ao_dist=.08)}
 
@@ -198,11 +198,21 @@ def footprint():
     return {'Mesh': mesh([(flat, hexc('#d6c8ff'), 0)], (-.22, -.03, -.36), (.22, .03, .40), .0075, None, tris=1500, ground=False, ao_dist=.04)}
 
 
-def clue():
-    """A foto de pista: uma instantânea com a pegada."""
-    up = lambda p: (p[0] * 1.5, p[2], (p[1] - .04) * 1.5)
-    P = [slab(0, 0, 0, .36, .43, .022, WHITE, .02), slab(0, .055, .016, .30, .31, .014, NAVY, .01),
-         (lambda p: smax(_sole(up(p), .02) / 1.5, np.abs(p[2] - .030) - .014, .01), hexc('#ffd86b'), 0), star_in_front(0, .15, .046, .060, NAVY, .010)]
+def clue(kind='footprint'):
+    """A foto de pista: uma instantânea com a pegada, a caneca com o soninho ou o retalho do saco."""
+    P = [slab(0, 0, 0, .36, .43, .022, WHITE, .02), slab(0, .055, .016, .30, .31, .014, NAVY, .01)]
+    flat = lambda p, d, z=.030: smax(d, np.abs(p[2] - z) - .024, .01)
+    if kind == 'footprint':
+        up = lambda p: (p[0] * 1.5, p[2], (p[1] - .04) * 1.5)
+        P += [(lambda p: flat(p, _sole(up(p), .02) / 1.5), hexc('#ffd86b'), 0), star_in_front(0, .15, .046, .060, NAVY, .010)]
+    elif kind == 'mug':
+        P += [(lambda p: flat(p, np.maximum(np.abs(p[0] + .05) - .125, np.abs(p[1] + .07) - .125)), hexc('#6fc3d8'), 0), (lambda p: flat(p, np.abs(length(p[0] - .09, p[1] + .07) - .065) - .020), hexc('#6fc3d8'), 0),
+              star_in_front(-.05, -.07, .046, .060, YELLOW, .010), (lambda p: flat(p, np.minimum(np.minimum(length(p[0] - .08, p[1] - .20) - .090, length(p[0] - .16, p[1] - .19) - .060), length(p[0], p[1] - .18) - .060)), LILAC, 0)]
+    else:
+        zig = lambda p: .215 + .025 * np.sign(np.sin(np.arctan2(p[1] - .05, p[0]) * 8))
+        P += [(lambda p: flat(p, (length(p[0], p[1] - .05) - zig(p)) * .7), hexc('#7078d0'), 0), (lambda p: flat(p, np.maximum(np.abs(p[0]) - .095, np.abs(p[1] - .05) - .085), .044), ORANGE, 0)]
+        P += [stick((x, .05 + s * .060, .062), (x, .05 + s * .125, .062), .012, WHITE) for x in (-.05, .05) for s in (-1, 1)]
+        P += [stick((s * .070, y, .062), (s * .135, y, .062), .012, WHITE) for y in (.01, .09) for s in (-1, 1)]
     return {'Mesh': split(P, (-.42, -.5, -.06), (.42, .5, .09), .015, 1700, None, ground=False)}
 
 
@@ -258,5 +268,5 @@ def cross():
 
 
 ROOM = {'bed': bed, 'nightstand': nightstand, 'shelf': shelf, 'rug': rug, 'window': window, 'teddy': teddy, 'ball_star': ball_star, 'duck': duck, 'toy_car': toy_car, 'books': books,
-        'toy_blocks': lambda: toy_blocks(1), 'toy_blocks_2': lambda: toy_blocks(2), 'footprint': footprint, 'clue': clue, 'sleep': sleep, 'flag': flag, 'magnifier': magnifier,
+        'toy_blocks': lambda: toy_blocks(1), 'toy_blocks_2': lambda: toy_blocks(2), 'footprint': footprint, 'clue': clue, 'clue_mug': lambda: clue('mug'), 'clue_scrap': lambda: clue('scrap'), 'sleep': sleep, 'flag': flag, 'magnifier': magnifier,
         'hand_lantern': lantern, 'thought': thought, 'cross': cross}

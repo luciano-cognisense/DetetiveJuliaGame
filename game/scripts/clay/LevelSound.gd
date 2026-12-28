@@ -11,6 +11,7 @@ const LOOP_OUT = 11.0
 
 var _screen
 var _stage
+var _music
 var _slide
 var _drag
 var _was_moving = false
@@ -30,7 +31,9 @@ func build(screen, stage):
 	add_child(_slide)
 	add_child(_drag)
 	var night = int((GlobalService.current_level_index - 1) / 6) == 3
-	Sound.set_tracks(["stage_" + String(stage), "ambience_night" if night and stage in [2, 4] else AMBIENCES[stage]])
+	# Nas ruas do Mundo 1 é perseguição: a música corre
+	_music = "chase" if night and stage == 1 else "stage_" + String(stage)
+	Sound.set_tracks([_music, "ambience_night" if night and stage != 3 else AMBIENCES[stage]])
 
 
 # Chamada a cada quadro, depois da Level3D
@@ -106,13 +109,13 @@ func _wind_under(player):
 
 # Fim da fase: a música dá lugar à melodia da medalha
 func finish(medal):
-	Sound.fade_track("stage_" + String(_stage))
+	Sound.fade_track(_music)
 	Sound.play("medal_" + medal.to_lower())
 
 
 # Fim dos movimentos: a última batida e a melodia que murcha
 func lose():
-	Sound.fade_track("stage_" + String(_stage))
+	Sound.fade_track(_music)
 	Sound.play("bump_" + String(_stage))
 	Sound.play("lose")
 

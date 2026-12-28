@@ -16,6 +16,9 @@ const SIZES = {
 	"tree": [0.6, 0.6, 2.0], "mushroom": [0.5, 0.4, 0.75], "mushroom_pink": [0.5, 0.4, 0.75], "cart": [1.0, 0.5, 1.0], "crystal_blue": [0.55, 0.55, 1.0], "crystal_pink": [0.55, 0.55, 1.3],
 	"barrel_cactus": [0.5, 0.4, 0.6], "cactus": [0.55, 0.4, 1.4], "tent": [1.1, 1.2, 1.6], "bones": [0.75, 0.45, 0.4], "pots": [0.5, 0.4, 0.65], "camel": [0.95, 0.4, 1.4], "palm": [0.8, 0.8, 1.7],
 	"oasis": [1.0, 1.0, 0.05], "flag": [0.3, 0.2, 1.3], "flower": [0.3, 0.3, 0.3], "flower_winter": [0.3, 0.3, 0.3], "grass": [0.35, 0.25, 0.3], "grass_frozen": [0.35, 0.25, 0.3],
+	"armchair": [0.68, 0.52, 1.1], "plant": [0.48, 0.48, 1.15], "bed_didi": [0.7, 1.05, 1.0], "rug_didi": [1.0, 0.9, 0.08], "phone": [0.38, 0.34, 0.45],
+	"bed_gaia": [0.7, 1.05, 1.0], "rug_gaia": [1.0, 0.9, 0.08], "bunny": [0.38, 0.4, 1.0], "rocket": [0.4, 0.4, 1.1],
+	"house": [1.1, 0.82, 1.9], "house_2": [1.0, 0.82, 2.2], "streetlamp": [0.34, 0.34, 2.4], "bush": [0.58, 0.42, 0.6], "bench": [0.72, 0.38, 0.85], "fence": [1.04, 0.14, 0.75], "mailbox": [0.28, 0.3, 0.95], "hoop": [0.54, 0.5, 2.05],
 	"pebble": [0.35, 0.3, 0.2], "pebble_snow": [0.35, 0.3, 0.2]}
 
 # modelo, quantos, escala, giro máximo, perto do tabuleiro?
@@ -28,7 +31,16 @@ const SETS = {
 	4: [["tent", 1, 1.0, 0.4, false], ["torch", 3, 1.0, 0.4, true], ["oasis", 1, 1.15, 0.6, false], ["palm", 4, 1.0, PI, false], ["camel", 1, 0.95, 0.4, true], ["bones", 1, 1.0, 0.5, false], ["pots", 2, 1.0, 0.6, true],
 		["cactus", 4, 0.9, 0.6, false], ["barrel_cactus", 5, 1.0, 0.8, true], ["grass", 6, 1.0, 0.6, false], ["pebble", 6, 1.0, PI, false]],
 }
-const HALOS = {"lights": [Color("ffc766"), 3.6, 0.30], "torch": [Color("ff8a2e"), 3.6, 0.55], "mushroom": [Color("28c7e9"), 2.4, 0.42], "mushroom_pink": [Color("f05cd0"), 2.4, 0.38],
+# O Mundo 1 tem um conjunto para cada lugar (ClayKit.PLACES). Nenhum usa os obstáculos do mesmo lugar
+const PLACE_SETS = [
+	SETS[1],
+	[["bed_didi", 1, 1.05, 0.12, false], ["armchair", 2, 1.0, 0.35, false], ["shelf", 2, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_didi", 2, 1.0, 0.5, false], ["plant", 3, 1.0, PI, false],
+		["phone", 1, 1.0, 0.4, true], ["ball_star", 2, 1.0, PI, false], ["duck", 1, 1.0, 0.7, false], ["books", 4, 1.0, 0.9, false]],
+	[["bed_gaia", 1, 1.05, 0.12, false], ["shelf", 1, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug_gaia", 2, 1.0, 0.5, false], ["bunny", 2, 1.0, 0.5, true], ["rocket", 3, 1.0, 0.8, false],
+		["teddy", 2, 1.0, 0.5, false], ["toy_car", 2, 1.0, 0.8, false], ["ball_star", 2, 1.0, PI, false], ["books", 3, 1.0, 0.9, false]],
+	[["house", 2, 1.0, 0.10, false], ["house_2", 2, 1.0, 0.10, false], ["streetlamp", 5, 1.0, 0.6, true], ["bench", 2, 1.0, 0.3, false], ["mailbox", 2, 1.0, 0.4, true], ["fence", 5, 1.0, 0.12, false], ["bush", 9, 1.0, 0.8, false]],
+]
+const HALOS = {"streetlamp": [Color("ffc766"), 5.2, 0.62], "house": [Color("ffb04c"), 3.4, 0.24], "house_2": [Color("ffb04c"), 3.4, 0.24], "lights": [Color("ffc766"), 3.6, 0.30], "torch": [Color("ff8a2e"), 3.6, 0.55], "mushroom": [Color("28c7e9"), 2.4, 0.42], "mushroom_pink": [Color("f05cd0"), 2.4, 0.38],
 	"nightstand": [Color("ffc05c"), 4.2, 0.42], "tent": [Color("ffa04a"), 3.4, 0.32], "cart": [Color("9d8cff"), 3.2, 0.34], "crystal_blue": [Color("5a62ff"), 2.4, 0.3], "crystal_pink": [Color("d05cf0"), 2.4, 0.3]}
 
 var _flames = []
@@ -77,7 +89,7 @@ func put_prop(model, position, angle = 0.0, scale = 1.0):
 	put(model, position, angle, scale)
 	if ClayKit.has_part(model, "Glow"):
 		put(model, position, angle, scale, "Glow")
-	if model == "bed":
+	if model.begins_with("bed"):
 		put(model, position, angle, scale, "Quilt")
 	if model == "torch":
 		var flame = ClayKit.piece("torch", position + Vector3(0, 0.95 * scale, 0), angle, scale, "Flame", ClayKit.model_material("torch", "Flame"))
@@ -86,7 +98,7 @@ func put_prop(model, position, angle = 0.0, scale = 1.0):
 		_flames.append([flame, scale, position.x * 3.1])
 	if HALOS.has(model) and _mood["glow"] > 0.0:
 		var halo = HALOS[model]
-		put("halo", position + Vector3(0, 0.03, 0.9 * scale if model == "tent" else 0.0), 0.0, halo[1] * scale, "Mesh", ClayKit.halo_material(halo[0], halo[2] * _mood["glow"]))
+		put("halo", position + Vector3(0, 0.03, 0.9 * scale if model in ["tent", "house", "house_2"] else 0.0), 0.0, halo[1] * scale, "Mesh", ClayKit.halo_material(halo[0], halo[2] * _mood["glow"]))
 
 
 # cells: Vector2 -> é platô?; occupied: células que já têm enfeite na fase original
@@ -107,7 +119,7 @@ func decorate(seed_value, visible):
 				spots.append(Vector2(x, y))
 	# Fases com pouco platô à vista recebem menos enfeites miúdos
 	var share = clamp(spots.size() / 150.0, 0.35, 1.0)
-	for entry in SETS[_stage]:
+	for entry in PLACE_SETS[ClayKit.place] if _stage == 1 else SETS[_stage]:
 		var count = entry[1] if entry[1] <= 2 else int(ceil(entry[1] * share))
 		var order = _shuffled(spots, entry[4])
 		for spot in order:

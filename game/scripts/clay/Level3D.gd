@@ -16,6 +16,8 @@ const TRAIL_COLORS = {
 	3: [Color(0.36, 0.20, 0.45, 0.30), Color(0.95, 0.80, 1.0, 0.45)], 4: [Color(0.66, 0.42, 0.10, 0.36), Color(1.0, 0.92, 0.62, 0.55)]}
 # Cor dos farelos de cada pedra
 const CRUMBS = {1: Color("ffd23c"), 2: Color("a5a49e"), 3: Color("7fd3e6"), 4: Color("c67a40")}
+# A fase em que o bandido fica encurralado
+const LAST_CHASE = 24
 const PITCH = 57.0
 const FOV = 18.0
 const MARGIN = 9
@@ -41,6 +43,11 @@ var _cells = {}
 var _occupied = []
 var _end_cell
 var _treat
+# Na perseguição, quem espera na chegada é o bandido. Ele pula para o platô quando a Júlia chega perto
+var _bandit
+var _refuge
+var _dodge = 0.0
+var _escape = 0.0
 var _treasure
 var _treasure_age = 0.0
 var _treasure_taken = false
@@ -87,7 +94,7 @@ func build(level, stage, tile_size, treasure = null):
 	julia.lean = -0.30
 	julia.scale = Vector3.ONE * 1.42
 	add_child(julia)
-	if ClayKit.STAGES[stage]["reflection"] > 0.0:
+	if ClayKit.look(stage)["reflection"] > 0.0:
 		julia.add_reflection(ClayKit.reflection_material(stage))
 	camera.fov = FOV
 	camera.near = 5.0
@@ -150,7 +157,7 @@ func _build_terrain():
 					add_child(ClayKit.hole(_stage, center, _pair_color(cell)))
 				"DryFloor":
 					_dry_cells[cell] = true
-					_scenery.put(ClayKit.STAGES[_stage]["patch"], center, (int(x * 7 + y * 3) % 4) * PI / 2)
+					_scenery.put(ClayKit.look(_stage)["patch"], center, (int(x * 7 + y * 3) % 4) * PI / 2)
 	var terrain = Terrain.new()
 	terrain.build(cells, _size, MARGIN, ClayKit.terrain_material(_stage))
 	add_child(terrain)
@@ -185,13 +192,19 @@ func _place(model, cell, scale = 1.0, spin = true, clay = null):
 
 
 func _build_decoration():
-	var stage = ClayKit.STAGES[_stage]
+	var stage = ClayKit.look(_stage)
 	# Uma das fases não tem o mapa de decoração
 	var tilemap = _level.get_node_or_null("TileMapDecoration")
 	for cell in tilemap.get_used_cells() if tilemap else []:
-		match _region(tilemap, tilemap.get_cellv(cell)):
+		var region = _region(tilemap, tilemap.get_cellv(cell))
+		if _stage == 1 and region.y in [4.0, 6.0]:
+			# As árvores do desenho original: no chão são obstáculos, em cima do platô só enfeite
+			if _ground(cell + Vector2.DOWN) == 0.0:
+				_place(stage["rock"], cell + Vector2.DOWN)
+			continue
+		match region:
 			Vector2(0, 7):
-				# No quarto, bloco de montar é sempre obstáculo: em cima do tapete ele confundiria
+				# No Mundo 1 esta peça é sempre obstáculo: em cima do platô ela confundiria
 				if _stage == 1 and _ground(cell) > 0.0:
 					continue
 				_place(stage["rock"] + ("_2" if int(cell.x * 5 + cell.y * 3) % 7 < 3 else ""), cell)
@@ -206,7 +219,7 @@ func _build_decoration():
 				_place("tree_snow", cell + Vector2.DOWN, 1.1)
 			Vector2(7, 6):
 				_place("moai", cell + Vector2.DOWN, 1.0, false)
-	# No quarto não cresce grama: ali quem enfeita é só o sorteio de Scenery
+	# No Mundo 1 não cresce grama: ali quem enfeita é só o sorteio de Scenery
 	if _stage == 1 or not _level.has_node("Decoration"):
 		return
 	for decoration in _level.get_node("Decoration").get_children():
@@ -234,11 +247,11 @@ func _pair_color(cell):
 		if (hole.position / _tile_size).round() == cell:
 			var colors = ClayKit.PAIR_COLORS[_stage]
 			return colors[group[hole] % colors.size()]
-	return ClayKit.STAGES[_stage]["side_2"]
+	return ClayKit.look(_stage)["side_2"]
 
 
 func _build_objects():
-	var model = ClayKit.STAGES[_stage]["cube"]
+	var model = ClayKit.look(_stage)["cube"]
 	if _level.has_node("MovableObjects"):
 		for object in _level.get_node("MovableObjects").get_children():
 			var cube = ClayKit.piece(model, Vector3(), 0.0, 1.0, "Mesh", ClayKit.model_material(model))
@@ -261,6 +274,72 @@ func _build_objects():
 			add_child(root)
 
 
+func is_chase():
+	return _stage == 1 and ClayKit.place == 3
+
+
+# O bandido fica na chegada até a Júlia encostar, e o esconderijo dele é o platô livre mais perto
+func _build_bandit():
+	_treat.visible = false
+	_bandit = Julia3D.new("bandit")
+	_bandit.lean = -0.40
+	_bandit.scale = Vector3.ONE * 1.5
+	_bandit.translation = _to_world(_end_cell * _tile_size)
+	add_child(_bandit)
+	# Clarão do saco de sonos: destaca a roupa escura na noite
+	var halo = MeshInstance.new()
+	halo.mesh = ClayKit.halo_mesh()
+	halo.material_override = ClayKit.halo_material(Color("fff0a0"), 1.3)
+	halo.scale = Vector3.ONE * 2.4
+	halo.translation.y = 0.03
+	_bandit.add_child(halo)
+	for step in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		if _cells.get(_end_cell + step, true) and not _end_cell + step in _occupied:
+			_refuge = Vector3(_end_cell.x + step.x + 0.5, Terrain.HEIGHT, _end_cell.y + step.y + 0.5)
+			_occupied.append(_end_cell + step)
+			return
+	_refuge = _bandit.translation + Vector3(0, 2.0, 0)
+
+
+func _animate_bandit(delta, now):
+	if not _bandit:
+		return
+	var home = _to_world(_end_cell * _tile_size)
+	var away = _refuge - home
+	away.y = 0.0
+	if _escape > 0.0:
+		_flee(delta, away.normalized())
+		return
+	var near = julia.translation.distance_to(home) < 2.3
+	_dodge = move_toward(_dodge, 1.0 if near else 0.0, delta / 0.24)
+	var t = _dodge if near else smoothstep(0.0, 1.0, _dodge)
+	_bandit.translation = home.linear_interpolate(_refuge, t) + Vector3(0, 0.9 * sin(t * PI), 0)
+	var to_julia = julia.translation - home
+	if near:
+		_bandit.mood = ["Eyes", "BrowsUp", "Ooh"]
+		_bandit.idle_facing = 0.0
+	else:
+		# Espia a Júlia, com um sorriso de quem acha que vai escapar
+		_bandit.mood = ["Eyes", "Brows", "Smile"]
+		_bandit.idle_facing = clamp(atan2(to_julia.x, max(to_julia.z, 0.5)), -0.4, 0.4) + 0.12 * sin(now * 2.0)
+
+
+# Sai correndo pelo platô, de costas para a Júlia, até sumir. Na última fase não há mais para onde correr
+func _flee(delta, direction):
+	if GlobalService.current_level_index == LAST_CHASE:
+		_bandit.pose = Julia3D.Pose.SAD
+		_bandit.mood = ["Eyes", "BrowsSad", "Ooh"]
+		_bandit.idle_facing = 0.35 * sin(_time * 9.0) * max(0.0, 1.0 - _escape * 0.4)
+		_escape += delta
+		return
+	_escape += delta
+	_bandit.pose = Julia3D.Pose.HOP
+	_bandit.facing = atan2(direction.x, direction.z)
+	_bandit.translation = _refuge + direction * _escape * 4.2 + Vector3(0, abs(sin(_escape * 9.0)) * 0.22, 0)
+	_bandit.scale = Vector3.ONE * 1.5 * clamp(2.2 - _escape, 0.001, 1.0)
+	_bandit.visible = _escape < 2.1
+
+
 # Na chegada, um soninho espera a Júlia e uma bandeirinha marca o lugar de longe
 func _build_goal():
 	_treat = Spatial.new()
@@ -268,6 +347,8 @@ func _build_goal():
 	_treat.add_child(ClayKit.piece("sleep", Vector3(), 0.0, 1.15, "Mesh", ClayKit.model_material("sleep")))
 	add_child(_treat)
 	_build_footprints()
+	if is_chase():
+		_build_bandit()
 	# De preferência onde a bandeira não esconda o tabuleiro
 	_scenery.prepare(_cells, _size, _occupied)
 	var spots = [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 2), Vector2(1, 2), Vector2(-1, 0), Vector2(1, 0), Vector2.DOWN]
@@ -284,7 +365,7 @@ func _build_goal():
 func _build_treasure(item):
 	_treasure = Spatial.new()
 	_treasure.translation = Vector3(item["cell"].x + 0.5, 0, item["cell"].y + 0.5)
-	var model = "clue" if item in Casebook.CLUES else item["id"]
+	var model = item.get("model", item["id"])
 	var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, "Mesh", ClayKit.character_material())
 	var box = piece.mesh.get_aabb()
 	var size = 1.2 / max(box.size.x, max(box.size.y, box.size.z))
@@ -401,12 +482,12 @@ func _drop_crumbs(direction):
 	var ahead = (_player.position / _tile_size).round() + direction
 	var color
 	if _cells.get(ahead, true):
-		color = ClayKit.STAGES[_stage]["side_2"]
+		color = ClayKit.look(_stage)["side_2"]
 	elif _level.get_node("TileMapGameplay").get_cellv(ahead) != TileMap.INVALID_CELL and _tile_name(ahead) == "Wall":
 		color = CRUMBS[_stage]
 	else:
 		# Um bloco que não saiu do lugar
-		color = Color("b79a72") if _stage == 4 else ClayKit.STAGES[_stage]["side_2"]
+		color = Color("b79a72") if _stage == 4 else ClayKit.look(_stage)["side_2"]
 	_crumbs.material_override = ClayKit.material(color)
 	_crumbs.translation = _to_world(_player.position) + Vector3(direction.x * 0.45, 0.35, direction.y * 0.45)
 	_crumbs.direction = Vector3(-direction.x * 0.7, 1.0, -direction.y * 0.7)
@@ -485,6 +566,10 @@ func cheer():
 	julia.playing = true
 	julia.pose = Julia3D.Pose.CHEER
 	_treat.visible = false
+	if _bandit and _escape == 0.0:
+		_dodge = 1.0
+		_bandit.translation = _refuge
+		_escape = 0.001
 
 
 func mourn():
@@ -515,6 +600,7 @@ func sync_scene(delta):
 	_treat.rotation = Vector3(-0.75, sin(now * 1.2) * 0.25, sin(now * 1.6) * 0.12)
 	camera.translation = _camera_rest + Vector3(shake.x, 0, shake.y) * 0.018
 	_animate_treasure(delta, now)
+	_animate_bandit(delta, now)
 	if julia.pose in [Julia3D.Pose.CHEER, Julia3D.Pose.SAD]:
 		return
 

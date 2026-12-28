@@ -573,8 +573,40 @@ def casebook():
     c.clay(text(c, 78, 24, 'Pista nova!', 22), rgb('#1f8f84'), bevel=4, shadow=2, strength=.6, wobble=.35)
     c.save(f'{GUI}/casebook/NewClue.png')
     level_badge(icon_magnifier, rgb('#2f9d92'), 'casebook/ClueBadge')
-    for state in ('Locked', 'Off'):
-        card('clue', 'casebook/clue', state, seed=5)
+    for name in ('clue', 'clue_mug', 'clue_scrap'):
+        for state in ('Locked', 'Off'):
+            card(name, f'casebook/{name}', state, seed=5)
+    c = Canvas(196, 52, 12)
+    c.clay(rrect(c, 4, 4, 187, 42, 16), rgb('#46a85a'), bevel=7, shadow=3, strength=1.1, wobble=1.0)
+    c.clay(text(c, 97, 25, 'Caso resolvido!', 18), WHITE, bevel=4, shadow=2, strength=.6, wobble=.35)
+    c.save(f'{GUI}/casebook/Solved.png')
+
+
+def guess():
+    """Tela de palpite: o painel e um cartão para cada suspeito."""
+    os.makedirs(f'{GUI}/guess', exist_ok=True)
+    c = Canvas(700, 424, 43)
+    c.clay(rrect(c, 5, 5, 691, 413, 34), FRAME, bevel=12, shadow=5, strength=1.6, wobble=1.8)
+    c.clay(rrect(c, 20, 19, 676, 398, 24), PAPER, bevel=7, shadow=2, strength=1.5, wobble=1.4)
+    c.clay(text(c, 348, 54, 'Quem é o ladrão de sono?', 35), BLUE, bevel=5, shadow=2.2, strength=.7, wobble=.4)
+    c.clay(text(c, 348, 172, 'Dê o seu palpite!', 24), rgb('#c9632f'), bevel=4, shadow=2, strength=.6, wobble=.4)
+    c.save(f'{GUI}/guess/Panel.png')
+    for name, label, color in (('cat', 'Gato', '#f2b36a'), ('bandit', 'Bandido', '#9fb4ea'), ('owl', 'Coruja', '#c3a6e6')):
+        photo = Image.open(f'{CARDS}/suspect_{name}.png').convert('RGBA')
+        photo = photo.crop(photo.getbbox())
+        c = Canvas(180, 194, len(name))
+        c.clay(rrect(c, 4, 4, 173, 186, 24), rgb(color), bevel=9, shadow=4, strength=1.3, wobble=1.1)
+        k = min(150 * K / photo.width, 134 * K / photo.height)
+        im = photo.resize((round(photo.width * k), round(photo.height * k)), Image.LANCZOS)
+        layer = Image.new('RGBA', (c.w, c.h))
+        layer.paste(im, (int(88 * K - im.width / 2), int(146 * K - im.height)))
+        pic = np.asarray(layer) / 255.
+        a = pic[..., 3:]
+        sh = gaussian_filter(np.roll(pic[..., 3], (int(3 * K), int(2 * K)), (0, 1)), 2 * K)[..., None] * .45 * c.a[..., None]
+        c.rgb = c.rgb * (1 - sh) * (1 - a) + lin(pic[..., :3]) * a
+        c.a = np.maximum(c.a, pic[..., 3])
+        c.clay(text(c, 88, 166, label, 25), WHITE, bevel=5, shadow=2.4, strength=.6, wobble=.4)
+        c.save(f'{GUI}/guess/{name}.png')
 
 
 def wall():
@@ -590,7 +622,7 @@ def wall():
 
 
 if __name__ == '__main__':
-    todo = {'buttons': buttons, 'labels': labels, 'others': others, 'cards': cards, 'icons': icons, 'collection': collection, 'casebook': casebook, 'notices': notices, 'wall': wall}
+    todo = {'buttons': buttons, 'labels': labels, 'others': others, 'cards': cards, 'icons': icons, 'collection': collection, 'casebook': casebook, 'guess': guess, 'notices': notices, 'wall': wall}
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor() as ex:
         for f in [ex.submit(todo[k]) for k in (sys.argv[1:] or todo)]:

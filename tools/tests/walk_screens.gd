@@ -1,6 +1,6 @@
 extends SceneTree
-# Joga o começo como um jogador novo: abre o jogo, vê a abertura, vence as fases 1 a 6 pelo caminho do ouro,
-# pega a pista e a lanterna e passa pelo armário e pelo caderno. Começa sempre com um save vazio, na memória.
+# Joga o Mundo 1 inteiro como um jogador novo: abre o jogo, vê a abertura, vence as 24 fases pelo caminho mais curto que
+# passa pelo que elas escondem, vê as cenas no meio, dá o palpite, chega ao final e passa pelo caderno e pelo armário. Começa sempre com um save vazio, na memória.
 #   cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd
 
 class NoFile:
@@ -15,6 +15,9 @@ class Swipe:
 	var direction
 	func get_direction():
 		return direction
+
+# As cenas que passam antes destas fases
+const SCENES = {7: "scene_2", 13: "scene_3", 19: "scene_4"}
 
 var _wait = 0
 var _failures = 0
@@ -59,9 +62,7 @@ func _idle(delta):
 			_check("a primeira vez passa a abertura", _shown() == "StoryScreen")
 			_next()
 		5:
-			# A cena corre sozinha até o fim
-			if _shown() == "StoryScreen" and _wait < 5000:
-				current_scene._process(0.05)
+			if _still_playing():
 				return
 			_check("a abertura termina e abre as fases", _shown() == "LevelSelectionScreen")
 			_next()
@@ -77,23 +78,31 @@ func _idle(delta):
 			_play_path(path)
 			_next()
 		8:
-			_check("fase %d vencida" % _level, current_scene.level_is_finished and current_scene.get_node("LevelComplete").visible)
-			var last = _level == 6
-			_check("botão de próxima " + ("some na última" if last else "aparece"), current_scene.get_node("LevelComplete/Next").visible != last)
-			if last:
-				change_scene("res://scenes/screens/CasebookScreen.tscn")
+			_check("fase %d vencida" % _level, current_scene.level_is_finished and not current_scene.level_is_lost and current_scene.get_node("LevelComplete").visible)
+			_check("botão de próxima aparece", current_scene.get_node("LevelComplete/Next").visible)
+			if _level == 24:
+				# Sair pelo menu também leva ao final, na primeira vez
+				current_scene._on_Menu_pressed()
 				_next()
-			else:
-				_level += 1
-				current_scene._on_Next_pressed()
-				_step = 7
-				_wait = 0
+				return
+			_level += 1
+			current_scene._on_Next_pressed()
+			_step = 13 if _level in SCENES else 7
+			_wait = 0
 		9:
-			_check("pista 1 no caderno, aberta sozinha", root.get_node("Casebook").clues() == ["clue_1"] and current_scene.get_node("Viewer").visible)
+			_check("depois da última fase vem o final", _shown() == "StoryScreen" and root.get_node("GlobalService").story == "ending")
+			_next()
+		10:
+			if _still_playing():
+				return
+			_check("o final termina no caderno", _shown() == "CasebookScreen")
+			var casebook = root.get_node("Casebook")
+			_check("as três pistas no caderno", casebook.clues() == ["clue_1", "clue_2", "clue_3"] and current_scene.get_node("Viewer").visible)
+			_check("todas as cenas vistas e o caso resolvido", casebook.is_solved() and casebook.SCENES.size() == root.get_node("DataService").game_data["scenes_seen"].size())
 			current_scene._close_clue()
 			change_scene("res://scenes/screens/CollectionScreen.tscn")
 			_next()
-		10:
+		11:
 			var wardrobe = root.get_node("Wardrobe")
 			_check("lanterna no armário", wardrobe.found() == ["hand_lantern"])
 			for item in wardrobe.ITEMS:
@@ -102,11 +111,37 @@ func _idle(delta):
 			_check("lanterna na mão", "hand_lantern" in wardrobe.outfit())
 			current_scene._on_Back_pressed()
 			_next()
-		11:
+		12:
 			_check("voltar leva ao início", _shown() == "SplashScreen")
 			print("Falhas: ", _failures)
 			OS.exit_code = 1 if _failures else 0
 			quit()
+		13:
+			# Entre os lugares da história, uma cena. Antes da última, o palpite
+			if _level == 19:
+				_check("antes do flagrante vem o palpite", _shown() == "GuessScreen")
+				var button = current_scene.get_node("Suspects").get_child(0)
+				current_scene._on_Suspect_pressed("cat", button)
+				current_scene._on_Suspect_pressed("owl", button)
+				_check("o palpite fica guardado, e só o primeiro vale", root.get_node("DataService").game_data["guess"] == "cat")
+				current_scene._reveal()
+			_next()
+		14:
+			_check("cena antes da fase %d" % _level, _shown() == "StoryScreen" and root.get_node("GlobalService").story == SCENES[_level])
+			_next()
+		15:
+			if _still_playing():
+				return
+			_step = 7
+			_wait = 0
+
+
+# A cena corre sozinha até o fim
+func _still_playing():
+	if _shown() == "StoryScreen" and _wait < 5000:
+		current_scene._process(0.05)
+		return true
+	return false
 
 
 func _next():

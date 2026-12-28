@@ -6,11 +6,11 @@ extends Node
 # Cenas da história do Mundo 1, na ordem. As que ainda não existem aparecem trancadas no caderno
 const SCENES = ["opening", "scene_2", "scene_3", "scene_4", "ending"]
 # Três pistas por mundo. "cell" segue as regras de Wardrobe.ITEMS: fora do caminho mais curto, com folga
-# no limite de movimentos, e nunca na mesma fase de uma peça do armário
+# no limite de movimentos, e nunca na mesma fase de uma peça do armário. "model" é a foto que aparece na fase
 const CLUES = [
-	{"id": "clue_1", "stage": 1, "level": 2, "cell": Vector2(12, 6)},
-	{"id": "clue_2", "stage": 1, "level": 9, "cell": Vector2(14, 4)},
-	{"id": "clue_3", "stage": 1, "level": 17, "cell": Vector2(15, 11)},
+	{"id": "clue_1", "model": "clue", "stage": 1, "level": 2, "cell": Vector2(12, 6)},
+	{"id": "clue_2", "model": "clue_mug", "stage": 1, "level": 9, "cell": Vector2(14, 4)},
+	{"id": "clue_3", "model": "clue_scrap", "stage": 1, "level": 17, "cell": Vector2(15, 11)},
 ]
 
 # A última pista achada, que o caderno abre sozinho
@@ -59,3 +59,13 @@ func mark_scene_seen(scene):
 	if not has_seen(scene):
 		DataService.game_data["scenes_seen"] = DataService.game_data.get("scenes_seen", []) + [scene]
 		DataService._save_game_data()
+
+
+# O palpite de quem é o ladrão. Não há resposta errada: ele só fica guardado
+func set_guess(who):
+	DataService.game_data["guess"] = who
+	DataService._save_game_data()
+
+
+func is_solved():
+	return has_seen("ending")

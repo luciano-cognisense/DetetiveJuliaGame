@@ -24,3 +24,21 @@ func play_story(name, exit):
 	story = name
 	story_exit = exit
 	get_tree().change_scene("res://scenes/screens/StoryScreen.tscn")
+
+
+# A cena que vem antes de uma fase, na ordem da história
+const SCENE_BEFORE = {7: "scene_2", 13: "scene_3", 19: "scene_4"}
+
+
+# Abre uma fase. Se a cena que leva até ela ainda não passou, passa primeiro
+func open_level(level):
+	current_level_index = level
+	var screen = "res://scenes/screens/LevelScreen.tscn"
+	var scene = SCENE_BEFORE.get(level, "") if current_stage_index == 1 else ""
+	if scene == "" or Casebook.has_seen(scene):
+		get_tree().change_scene(screen)
+	elif scene == "scene_4":
+		# Antes do flagrante, o palpite: quem é o ladrão?
+		get_tree().change_scene("res://scenes/screens/GuessScreen.tscn")
+	else:
+		play_story(scene, screen)

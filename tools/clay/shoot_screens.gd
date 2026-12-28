@@ -4,9 +4,8 @@ extends SceneTree
 # As fotos saem em tools/clay/cards/screen_<nome>.png
 
 const SCREENS = {"splash": "SplashScreen", "stages": "StageSelectionScreen", "levels": "LevelSelectionScreen", "closet": "CollectionScreen", "casebook": "CasebookScreen",
-	"story_1": "StoryScreen", "story_2": "StoryScreen", "story_3": "StoryScreen", "story_4": "StoryScreen", "story_5": "StoryScreen", "story_6": "StoryScreen",
-	"level_1": "LevelScreen", "level_2": "LevelScreen", "level_3": "LevelScreen", "level_4": "LevelScreen", "level_5": "LevelScreen", "level_6": "LevelScreen", "win_2": "LevelScreen", "win_6": "LevelScreen", "lose_1": "LevelScreen"}
-const STORY_TIMES = {"story_1": 2.2, "story_2": 4.9, "story_3": 6.0, "story_4": 7.2, "story_5": 8.2, "story_6": 9.9}
+	"opening@2.2": "", "opening@8.2": "", "scene_2@7.8": "", "scene_3@7.0": "", "scene_4@9.4": "", "ending@5.0": "", "guess": "GuessScreen",
+	"level_1": "", "level_7": "", "level_13": "", "level_19": "", "win_2": "", "win_24": "", "lose_1": ""}
 
 var _queue = SCREENS.keys()
 var _frame = 0
@@ -42,6 +41,13 @@ func _idle(_delta):
 			quit()
 
 
+# As fases, as vitórias e os instantes das cenas valem para qualquer número: level_9, win_18, scene_2@7.5
+func _screen_of(name):
+	if "@" in name:
+		return "StoryScreen"
+	return "LevelScreen" if name.split("_")[0] in ["level", "win", "lose"] else SCREENS[name]
+
+
 func _open(name):
 	var globals = root.get_node("GlobalService")
 	var data = root.get_node("DataService")
@@ -50,7 +56,7 @@ func _open(name):
 	root.get_node("ClayKit").outlined = _ink
 	globals.opened = true
 	globals.current_stage_index = 1
-	globals.story = "opening"
+	globals.story = name.split("@")[0]
 	data.save_game = NoFile.new()
 	data._create_game_data()
 	var medals = ["Gold", "Silver", "Gold", "Bronze", "None", "None"]
@@ -60,25 +66,29 @@ func _open(name):
 		level["max_medal_obtained"] = medals[i]
 	data.game_data["scenes_seen"] = ["opening"]
 	if name == "casebook":
-		data.game_data["clues"] = ["clue_1"]
+		data.game_data["clues"] = ["clue_1", "clue_2", "clue_3"]
+		data.game_data["scenes_seen"] = ["opening", "scene_2", "scene_3", "scene_4", "ending"]
+	if name == "guess":
+		data.game_data["clues"] = ["clue_1", "clue_3"]
 	if name.begins_with("level_") or name.begins_with("win_") or name.begins_with("lose_"):
 		globals.current_level_index = int(name.split("_")[1])
 		root.get_node("ClayKit").last_level = [1, globals.current_level_index]
-	_screen = load("res://scenes/screens/%s.tscn" % SCREENS[name]).instance()
+	_screen = load("res://scenes/screens/%s.tscn" % _screen_of(name)).instance()
 	root.add_child(_screen)
 
 
 func _act(name):
-	if STORY_TIMES.has(name):
+	if "@" in name:
 		_screen.set_process(false)
 		var time = 0.0
-		while time < STORY_TIMES[name]:
+		while time < float(name.split("@")[1]):
 			time += 0.1
 			_screen.set_time(time)
-			_screen._julia._process(0.05)
-			_screen._julia._process(0.05)
-		if _screen._balloon:
-			_screen._balloon.scale = Vector3.ONE * (0.60 if name == "story_1" else 0.42)
+			for child in _screen.scene.room.get_children():
+				if child.has_method("silhouette"):
+					child._process(0.05)
+					child._process(0.05)
+		_screen.scene.settle_balloon()
 	elif name.begins_with("win_"):
 		_screen.steps_made = 6 if name == "win_2" else 8
 		if _screen.treasure:

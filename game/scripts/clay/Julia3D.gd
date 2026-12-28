@@ -5,6 +5,15 @@ extends Spatial
 
 enum Pose {IDLE, SLIDE, HOP, CHEER, SAD}
 
+# Quem mais usa o corpo da Júlia: a cabeça e o que veste
+const CAST = {
+	"didi": {"head": "head_didi", "wear": ["outfit_didi"]},
+	"gaia": {"head": "head_gaia", "wear": ["outfit_gaia"]},
+	"bea": {"head": "head_bea", "wear": ["outfit_bea"]},
+	"bandit": {"head": "head_bandit", "wear": ["outfit_bandit", "back_sack"]},
+	# Sem a máscara, com as olheiras de quem não dorme
+	"bandit_tired": {"head": "head_bandit_tired", "wear": ["outfit_bandit"]}}
+
 const HIP = Vector3(0.068, 0.47, 0.0)
 const SHOULDER = Vector3(0.118, 0.762, 0.0)
 const NECK = Vector3(0.0, 0.81, 0.0)
@@ -60,14 +69,14 @@ var _held = []
 var _clay
 # A mesma massa, com o contorno de nanquim do desenho
 var _inked
-var _who
 var _reflection_clay
 var _reflections = []
 var _reflecting = true
 
 
+# who: null para a Júlia, ou um nome de CAST
 func _init(who = null):
-	_who = who
+	who = CAST[who] if who else null
 	_clay = ClayKit.character_material()
 	_inked = ClayKit.inked_material()
 	add_child(_pivot)
@@ -80,6 +89,8 @@ func _init(who = null):
 		_head.add_child(piece)
 		if not part in ["Head", "Hair"]:
 			_face[part] = piece
+	if ClayKit.has_part(model, "Bags"):
+		_head.add_child(ClayKit.piece(model, Vector3(), 0.0, 1.0, "Bags", _clay))
 	for side in [-1, 1]:
 		var arm = Spatial.new()
 		arm.translation = SHOULDER * Vector3(side, 1, 1)
@@ -111,7 +122,9 @@ func wear(models):
 			if ClayKit.has_part(model, "Glow"):
 				piece.add_child(ClayKit.piece(model, Vector3(), 0.0, 1.0, "Glow", ClayKit.model_material(model, "Glow")))
 		elif model.begins_with("back_"):
-			_dress(model, "Mesh", _body)
+			var piece = _dress(model, "Mesh", _body)
+			if ClayKit.has_part(model, "Glow"):
+				piece.add_child(ClayKit.piece(model, Vector3(), 0.0, 1.0, "Glow", ClayKit.material(Color.white, 0.4, 0.0, 1.1)))
 		else:
 			_dress(model, "Mesh", _head)
 	if _reflection_clay:

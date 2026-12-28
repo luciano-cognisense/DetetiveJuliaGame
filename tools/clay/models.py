@@ -11,7 +11,9 @@ import fast_simplification
 import numpy as np
 from scipy.spatial import cKDTree
 
+from friends import FRIENDS
 from julia import JULIA
+from places import PLACES
 from props import PROPS
 from sdf import *
 from room import ROOM
@@ -315,11 +317,16 @@ MODELS = {
     **PROPS,
     **ROOM,
     **JULIA,
+    **FRIENDS,
+    **PLACES,
 }
 
 
 # Peças chatas ou com desenho fino, que perderiam a pintura na malha leve
-KEEP = ('terrain', 'puddle', 'oasis', 'pinwheel', 'flag', 'pad', 'patch', 'hole', 'cube', 'tent', 'julia', 'hat', 'outfit', 'clue', 'footprint', 'hand', 'sleep', 'thought', 'cross', 'rug', 'nightstand', 'toy_blocks')
+KEEP = ('head', 'back', 'lasso', 'rope', 'mug', 'scrap', 'sheep', 'basketball', 'moon_lamp', 'terrain', 'puddle', 'oasis', 'pinwheel', 'flag', 'pad', 'patch', 'hole', 'cube', 'tent', 'julia', 'hat', 'outfit', 'clue', 'footprint', 'hand', 'sleep', 'thought', 'cross', 'rug', 'nightstand', 'toy_blocks', 'cat', 'owl', 'phone', 'pillow')
+
+# O bandido aparece nas fases junto com a Júlia: ganha a versão leve, para o celular não carregar dois personagens pesados
+SMALL = ('head_bandit', 'outfit_bandit', 'back_sack')
 
 
 def with_low(nodes):
@@ -336,7 +343,7 @@ def with_low(nodes):
 
 def build(name):
     nodes = MODELS[name]()
-    return name, write_glb(os.path.join(OUT, name + '.glb'), nodes if name.startswith(KEEP) else with_low(nodes))
+    return name, write_glb(os.path.join(OUT, name + '.glb'), nodes if name.startswith(KEEP) and name not in SMALL else with_low(nodes))
 
 
 if __name__ == '__main__':

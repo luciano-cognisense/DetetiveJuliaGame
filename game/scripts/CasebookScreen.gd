@@ -26,6 +26,13 @@ func _ready():
 		var id = Casebook.SCENES[i]
 		var seen = Casebook.has_seen(id)
 		_add_button($Book/Scenes, "casebook/" + (id + "Small" if seen else "SceneLocked"), i * SCENE_SPACING, "_on_Scene_pressed", [id, seen])
+	if Casebook.is_solved():
+		var stamp = Sprite.new()
+		stamp.texture = load("res://textures/gui/casebook/Solved.png")
+		stamp.scale = Vector2(0.5, 0.5)
+		stamp.position = Vector2(614, 292)
+		stamp.rotation = -0.05
+		$Book.add_child(stamp)
 	# A pista que acabou de ser achada abre sozinha
 	var news = Casebook.news
 	Casebook.mark_seen()

@@ -22,6 +22,8 @@ PAJAMA, PAJAMA_L, STAR = hexc('#4f9cc0'), hexc('#6db0cd'), hexc('#fdc649')
 HIP, SHOULDER = .470, .762
 # A cabeça é modelada maior, para caber detalhe, e reduzida no fim
 HEAD_SCALE = .6265
+# Quanto o rosto fica à frente da pele. friends.py muda isto e as cores para modelar os outros personagens
+LIFT = 0.
 
 
 # ---------------------------------------------------------------- cabeça
@@ -47,11 +49,11 @@ def on_face(p, x, y, out=0.):
     z, e = skin_at(x, y), .01
     turn = np.degrees(np.arctan2(skin_at(x - e, y) - skin_at(x + e, y), 2 * e))
     tip = np.degrees(np.arctan2(skin_at(x, y - e) - skin_at(x, y + e), 2 * e))
-    return rot(rot(mv(p, x, y, z + out), 'y', turn), 'x', -tip)
+    return rot(rot(mv(p, x, y, z + out + LIFT), 'y', turn), 'x', -tip)
 
 
 def trace(points, out=.004):
-    return [(x, y, skin_at(x, y) + out) for x, y in points]
+    return [(x, y, skin_at(x, y) + out + LIFT) for x, y in points]
 
 
 def taper(points, radii):
@@ -79,7 +81,7 @@ def head():
 EYE_X, EYE_Y = .122, .278
 
 
-def eyes():
+def eyes(lashes=True):
     P = []
     for s in (-1, 1):
         q = lambda p, x=0, y=0, out=0., s=s: on_face(p, s * EYE_X - s * x, EYE_Y + y, out)
@@ -90,19 +92,19 @@ def eyes():
               (lambda p, iris=iris: ellipsoid(mv(iris(p), .013, .022, .011), .011, .015, .006), np.ones(3, 'f4'), 0)]
         lid = [(s * (EYE_X + .068 * np.cos(a)), EYE_Y + .074 * np.sin(a)) for a in np.linspace(-.05, np.pi - .35, 11)]
         P.append((taper(trace(lid, .009), np.interp(range(11), [0, 3, 7, 10], [.008, .0112, .0100, .005])), INK, 0))
-        for y0, y1, x1 in ((.010, .032, .100), (.034, .058, .088)):
+        for y0, y1, x1 in ((.010, .032, .100), (.034, .058, .088)) if lashes else ():
             lash = trace([(s * (EYE_X + .066), EYE_Y + y0), (s * (EYE_X + x1 - .012), EYE_Y + y0 + .008), (s * (EYE_X + x1), EYE_Y + y1)], .011)
             P.append((taper(lash, (.010, .008, .003)), INK, 0))
     return _face(P)
 
 
-def eyes_shut(happy=True):
+def eyes_shut(happy=True, lashes=True):
     P = []
     for s in (-1, 1):
         k = 1 if happy else -1
         lid = [(s * (EYE_X + .070 * np.cos(a)), EYE_Y - .022 * k + .040 * k * np.sin(a)) for a in np.linspace(.0, np.pi, 11)]
         P.append((taper(trace(lid, .006), np.interp(range(11), [0, 3, 7, 10], [.009, .012, .011, .005])), INK, 0))
-        for i in (0, 1):
+        for i in (0, 1) if lashes else ():
             x, y = lid[i]
             up = 1 if happy else -.6
             lash = trace([(x, y), (x + s * .024, y + .008 * up), (x + s * .034, y + (.026 + .012 * i) * up)], .008)
