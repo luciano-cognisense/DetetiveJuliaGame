@@ -10,12 +10,15 @@ const SETS = {
 }
 var _frame = 0
 var _set = "turn"
+var _ink = true
 
 
 func _init():
 	for argument in OS.get_cmdline_args():
 		if argument.begins_with("--set="):
 			_set = argument.substr(6)
+		if argument == "--no-ink":
+			_ink = false
 
 
 func _idle(_delta):
@@ -42,14 +45,16 @@ func _build():
 	ground.material_override = kit.material(Color("e6d3b3"))
 	stage.add_child(ground)
 	var Julia3D = load("res://scripts/clay/Julia3D.gd")
+	if not _ink:
+		kit.inked_material().next_pass = null
 	var faces = _set == "faces"
 	for i in range(4):
 		var shot = SETS[_set][i]
 		var julia = Julia3D.new()
-		julia.translation.x = (i - 1.5) * (0.82 if faces else 1.15)
+		julia.translation.x = (i - 1.5) * (0.72 if faces else 0.90)
 		julia.idle_facing = shot[0]
 		stage.add_child(julia)
-		var arms = [Vector2(0.24, 0.05), Vector2(0.24, 0.05)]
+		var arms = [Vector2(0.30, 0.05), Vector2(0.30, 0.05)]
 		var legs = [Vector2(0.05, 0), Vector2(0.05, 0)]
 		var tilt = 0.0
 		var sway = 0.0
@@ -57,19 +62,19 @@ func _build():
 			julia.mood = shot[1]
 		elif shot[1] == "slide":
 			arms = [Vector2(1.75, 0.15), Vector2(1.15, 0.15)]
-			legs = [Vector2(0.24, 0.42), Vector2(0.20, -0.30)]
+			legs = [Vector2(0.24, 0.30), Vector2(0.20, -0.30)]
 			tilt = -0.18
 			sway = 0.12
 			julia.mood = ["Eyes", "BrowsUp", "Open"]
 		elif shot[1] == "cheer":
-			arms = [Vector2(2.5, 0.2), Vector2(2.7, 0.2)]
+			arms = [Vector2(2.0, 0.25), Vector2(2.15, 0.25)]
 			julia.mood = ["EyesShut", "BrowsUp", "Open"]
 		elif shot[1].begins_with("outfit"):
 			julia.wear([shot[1]] + (["hat"] if i == 0 else []))
 		julia.freeze(arms, legs, tilt, sway)
 	var camera = Camera.new()
 	camera.fov = 15.5
-	camera.translation = Vector3(0, 0.98, 6.2) if faces else Vector3(0, 1.15, 8.4)
+	camera.translation = Vector3(0, 1.20, 4.4) if faces else Vector3(0, 1.02, 6.2)
 	camera.rotation_degrees.x = -1.5 if faces else -3.4
 	stage.add_child(camera)
 	camera.current = true

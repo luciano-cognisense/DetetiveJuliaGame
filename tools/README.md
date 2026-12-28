@@ -41,6 +41,7 @@ As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica 
   Enfeite não pode parecer obstáculo: os blocos de montar são obstáculos, então não aparecem como enfeite.
 - `Ambience.gd` cuida do que está no ar, como o pó de sono.
 - `tools/clay/room.py` modela o quarto e os objetos da história, `props.py` as peças de fase e `julia.py` a Júlia.
+  As medidas da Júlia vêm da folha de modelo do desenho. O contorno escuro é o `clay_outline.shader` (`ClayKit.inked_material`).
 
 ## História, pistas e armário
 

@@ -84,21 +84,21 @@ func _studio(from, to, fov):
 
 
 func _icon(_name):
-	_studio(Vector3(0, 1.05, 4.2), Vector3(0.10, 0.96, 0), 20.0)
+	_studio(Vector3(0, 1.10, 4.2), Vector3(0.06, 1.03, 0), 12.5)
 	var julia = load("res://scripts/clay/Julia3D.gd").new()
 	julia.idle_facing = -0.18
 	julia.mood = ["Eyes", "BrowsUp", "Smile"]
 	julia.wear(["outfit_detective", "hat"])
 	_view.add_child(julia)
-	julia.freeze([Vector2(0.24, 0.05), Vector2(0.55, 2.2)], [Vector2(), Vector2()], 0.0, 0.06)
+	julia.freeze([Vector2(0.24, 0.05), Vector2(0.15, 1.35)], [Vector2(), Vector2()], 0.0, 0.06)
 	# A lupa na mão, ao lado do rosto
-	var glass = _kit.piece("magnifier", Vector3(0.40, 0.72, 0.42), 0.0, 0.52, "Mesh", _kit.material(Color.white, 0.6))
-	glass.rotation.z = -1.5
+	var glass = _kit.piece("magnifier", Vector3(0.225, 0.85, 0.38), 0.0, 0.36, "Mesh", _kit.material(Color.white, 0.6))
+	glass.rotation.z = -1.45
 	_view.add_child(glass)
 
 
 func _outfit(name):
-	_studio(Vector3(0.5, 0.75, 5.2), Vector3(0, 0.57, 0), 14.0)
+	_studio(Vector3(0.5, 0.82, 5.2), Vector3(0, 0.63, 0), 15.0)
 	var julia = load("res://scripts/clay/Julia3D.gd").new()
 	julia.idle_facing = 0.12
 	julia.mood = ["Eyes", "Brows", "Smile"]
@@ -134,7 +134,7 @@ func _clue_1(_name):
 	julia.mood = ["Eyes", "BrowsUp", "Ooh"]
 	julia.wear(["outfit_detective", "hat", "hand_lantern"])
 	room.add_child(julia)
-	julia.freeze([Vector2(0.9, 0.3), Vector2(0.25, 0.75)], [Vector2(0.05, 0), Vector2(0.05, 0)], 0.16, 0.0, 0.30)
+	julia.freeze([Vector2(0.9, 0.3), Vector2(0.25, 0.75)], [Vector2(0.05, 0), Vector2(0.05, 0)], 0.0, 0.0, 0.05)
 	var beam = MeshInstance.new()
 	beam.mesh = _kit.halo_mesh()
 	beam.material_override = _kit.halo_material(Color("ffe9a0"), 0.9)

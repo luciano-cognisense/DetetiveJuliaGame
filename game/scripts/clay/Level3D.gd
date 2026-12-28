@@ -85,7 +85,7 @@ func build(level, stage, tile_size, treasure = null):
 
 	julia = Julia3D.new()
 	julia.lean = -0.30
-	julia.scale = Vector3.ONE * 1.22
+	julia.scale = Vector3.ONE * 1.42
 	add_child(julia)
 	if ClayKit.STAGES[stage]["reflection"] > 0.0:
 		julia.add_reflection(ClayKit.reflection_material(stage))

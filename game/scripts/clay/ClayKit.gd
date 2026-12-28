@@ -6,6 +6,7 @@ const CLAY_SHADER = preload("res://shaders/clay.shader")
 const TERRAIN_SHADER = preload("res://shaders/clay_terrain.shader")
 const REFLECTION_SHADER = preload("res://shaders/clay_reflection.shader")
 const HOLE_SHADER = preload("res://shaders/clay_hole.shader")
+const OUTLINE_SHADER = preload("res://shaders/clay_outline.shader")
 const HALO_SHADER = preload("res://shaders/clay_halo.shader")
 const DETAIL = preload("res://textures/clay/ClayDetail.png")
 
@@ -154,8 +155,18 @@ func model_material(model, part = "Mesh"):
 # Personagens: digitais mais suaves, para não disputarem com o rosto
 func character_material():
 	var m = material(Color.white, 0.5, 0.0, 0.0, 0.0, 0.0, 1.0)
-	m.set_shader_param("detail_strength", 0.42)
+	m.set_shader_param("detail_strength", 0.24)
 	return m
+
+
+# Personagens com o contorno escuro do desenho original
+func inked_material():
+	if not _materials.has("inked"):
+		var ink = ShaderMaterial.new()
+		ink.shader = OUTLINE_SHADER
+		_materials["inked"] = character_material().duplicate()
+		_materials["inked"].next_pass = ink
+	return _materials["inked"]
 
 
 func halo_mesh():

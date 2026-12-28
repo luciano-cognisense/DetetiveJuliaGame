@@ -5,11 +5,11 @@ extends Spatial
 
 enum Pose {IDLE, SLIDE, HOP, CHEER, SAD}
 
-const HIP = Vector3(0.088, 0.36, 0.0)
-const SHOULDER = Vector3(0.178, 0.575, 0.0)
-const NECK = Vector3(0.0, 0.625, 0.0)
+const HIP = Vector3(0.068, 0.47, 0.0)
+const SHOULDER = Vector3(0.118, 0.762, 0.0)
+const NECK = Vector3(0.0, 0.81, 0.0)
 # Mão, a partir do ombro: é onde ela segura as coisas
-const HAND = Vector3(0.0, -0.27, 0.03)
+const HAND = Vector3(0.0, -0.31, 0.02)
 # Tudo o que pode aparecer no rosto; cada expressão mostra uma peça de cada linha
 const EYES = ["Eyes", "EyesShut", "EyesSleep"]
 const BROWS = ["Brows", "BrowsUp", "BrowsSad", "BrowsBrave"]
@@ -58,6 +58,8 @@ var _parts = []
 var _clothes = []
 var _held = []
 var _clay
+# A mesma massa, com o contorno de nanquim do desenho
+var _inked
 var _who
 var _reflection_clay
 var _reflections = []
@@ -67,13 +69,14 @@ var _reflecting = true
 func _init(who = null):
 	_who = who
 	_clay = ClayKit.character_material()
+	_inked = ClayKit.inked_material()
 	add_child(_pivot)
 	_pivot.add_child(_body)
 	_head.translation = NECK
 	_body.add_child(_head)
 	var model = who["head"] if who else "julia"
 	for part in ["Head", "Hair"] + EYES + BROWS + MOUTHS:
-		var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, part, _clay)
+		var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, part, _inked if part in ["Head", "Hair"] else _clay)
 		_head.add_child(piece)
 		if not part in ["Head", "Hair"]:
 			_face[part] = piece
@@ -116,7 +119,7 @@ func wear(models):
 
 
 func _dress(model, part, parent):
-	var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, part, _clay)
+	var piece = ClayKit.piece(model, Vector3(), 0.0, 1.0, part, _inked)
 	parent.add_child(piece)
 	_clothes.append(piece)
 	return piece
@@ -237,7 +240,7 @@ func _process(delta):
 
 	var target_tilt = lean * cos(_spin) if pose in [Pose.IDLE, Pose.HOP] else lean
 	var breath = sin(_time * 2.6)
-	var arms = [Vector2(0.24 + 0.03 * breath, 0.05), Vector2(0.24 + 0.03 * breath, 0.05)]
+	var arms = [Vector2(0.30 + 0.03 * breath, 0.05), Vector2(0.30 + 0.03 * breath, 0.05)]
 	var legs = [Vector2(0.05, 0), Vector2(0.05, 0)]
 	var target_sway = 0.0
 	var target_stretch = 0.0
@@ -257,7 +260,7 @@ func _process(delta):
 				var wobble = sin(_time * 10.0)
 				target_tilt = -0.16 - 0.30 * cos(facing) - 0.10 * abs(sin(facing))
 				arms = [Vector2(1.45 + 0.38 * wobble, 0.15), Vector2(1.45 - 0.38 * wobble, 0.15)]
-				legs = [Vector2(0.24, 0.42 + 0.06 * wobble), Vector2(0.20, -0.30 + 0.06 * wobble)]
+				legs = [Vector2(0.24, 0.30 + 0.06 * wobble), Vector2(0.20, -0.30 + 0.06 * wobble)]
 				target_sway = 0.13 * wobble
 				target_stretch = 0.02 + 0.12 * exp(-_slide_time * 7.0)
 				_spin = lerp_angle(_spin, _heading(), 1.0 - exp(-22.0 * delta))
@@ -275,7 +278,7 @@ func _process(delta):
 		Pose.CHEER:
 			_hop = abs(sin(_time * 6.0)) * 0.30
 			var shake = 0.25 * sin(_time * 16.0)
-			arms = [Vector2(2.55 + shake, 0.2), Vector2(2.55 - shake, 0.2)]
+			arms = [Vector2(2.05 + shake, 0.25), Vector2(2.05 - shake, 0.25)]
 			legs = [Vector2(0.10 + _hop, 0), Vector2(0.10 + _hop, 0)]
 		Pose.SAD:
 			target_tilt = 0.10
