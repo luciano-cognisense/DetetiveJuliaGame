@@ -110,6 +110,7 @@ func build(view = "menu", place = 0):
 		julia = Julia3D.new()
 		julia.translation = setup[3]
 		julia.idle_facing = setup[4]
+		julia.glass_view = 0.1
 		add_child(julia)
 
 

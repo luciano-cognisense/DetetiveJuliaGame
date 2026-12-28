@@ -124,7 +124,8 @@ func _idle(delta):
 				ids.append(clue["id"])
 			_check("as três pistas no caderno", ids.size() == 3 and casebook.clues() == ids and current_scene.get_node("Viewer").visible)
 			_check("todas as cenas vistas e o caso resolvido", casebook.is_solved(_stage) and casebook.SCENES[_stage] == root.get_node("DataService").game_data["scenes_seen"])
-			current_scene._viewing = false
+			current_scene.get_node("Viewer").close()
+			_check("a foto da pista fecha", not current_scene.get_node("Viewer").visible)
 			_check("o caderno abre no caso certo", current_scene._case == _stage)
 			var next = _stage + 1
 			if _stage < 4:

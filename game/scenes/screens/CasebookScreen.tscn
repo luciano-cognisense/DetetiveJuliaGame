@@ -3,7 +3,7 @@
 [ext_resource path="res://scripts/CasebookScreen.gd" type="Script" id=1]
 [ext_resource path="res://textures/gui/casebook/Panel1.png" type="Texture" id=2]
 [ext_resource path="res://textures/gui/buttons/ButtonBack.png" type="Texture" id=3]
-[ext_resource path="res://textures/gui/casebook/PhotoPaper.png" type="Texture" id=4]
+[ext_resource path="res://scripts/ClueViewer.gd" type="Script" id=4]
 
 [node name="Root" type="Node"]
 script = ExtResource( 1 )
@@ -32,24 +32,6 @@ normal = ExtResource( 3 )
 
 [node name="Viewer" type="Node2D" parent="."]
 visible = false
-
-[node name="Shade" type="ColorRect" parent="Viewer"]
-margin_left = -800.0
-margin_top = -480.0
-margin_right = 1600.0
-margin_bottom = 960.0
-mouse_filter = 2
-color = Color( 0.05, 0.04, 0.1, 0.72 )
-
-[node name="Print" type="Node2D" parent="Viewer"]
-position = Vector2( 400, 240 )
-
-[node name="Paper" type="Sprite" parent="Viewer/Print"]
-scale = Vector2( 0.5, 0.5 )
-texture = ExtResource( 4 )
-
-[node name="Photo" type="Sprite" parent="Viewer/Print"]
-scale = Vector2( 0.5, 0.5 )
-position = Vector2( -2, -16 )
+script = ExtResource( 4 )
 
 [connection signal="pressed" from="Back" to="." method="_on_Back_pressed"]

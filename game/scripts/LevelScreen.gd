@@ -4,6 +4,9 @@ extends Node
 const Level3D = preload("res://scripts/clay/Level3D.gd")
 const LevelSound = preload("res://scripts/clay/LevelSound.gd")
 const LevelHud = preload("res://scripts/LevelHud.gd")
+const ClueViewer = preload("res://scripts/ClueViewer.gd")
+# Depois da vitória, quanto espera para mostrar a foto da pista
+const CLUE_DELAY = 0.9
 
 enum PausingStatus {UNPAUSED, PAUSED, PAUSING, UNPAUSING}
 enum Direction {LEFT, RIGHT, UP, DOWN}
@@ -43,6 +46,8 @@ const QUEUE_MARGIN = 13.0
 
 var gold_medals_before = Wardrobe.gold_medals()
 var checked_new_items = false
+# A foto da pista, enquanto está aberta
+var viewer
 
 
 # Called when the node enters the scene tree for the first time.
@@ -133,7 +138,10 @@ func _show_new_item():
 		pictures.append("res://textures/gui/collection/" + item["id"] + "Off.png")
 	if pictures.empty():
 		return
-	get_tree().create_timer(2.0).connect("timeout", level_sound, "new_item")
+	if for_casebook:
+		get_tree().create_timer(CLUE_DELAY).connect("timeout", self, "_show_clue")
+	else:
+		get_tree().create_timer(2.0).connect("timeout", level_sound, "new_item")
 	var label = "res://textures/gui/" + ("casebook/NewClue" if for_casebook else "collection/NewItem") + ".png"
 	# Tocar na imagem ou no aviso leva ao armário ou ao caderno
 	var parts = [[pictures[0], Vector2(196, 186), for_casebook], [label, Vector2(286, 212), for_casebook]]
@@ -152,6 +160,14 @@ func _show_new_item():
 			hop.tween_property(button, "position:y", part[1].y - 9.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			hop.tween_property(button, "position:y", part[1].y, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			hop.tween_interval(0.9)
+
+
+# A foto da pista cai por cima do aviso de vitória, e a lupa mostra o detalhe
+func _show_clue():
+	viewer = ClueViewer.new()
+	add_child(viewer)
+	viewer.connect("closed", viewer, "queue_free")
+	viewer.open(clue["id"])
 
 
 func _on_NewItem_pressed():
@@ -340,6 +356,9 @@ func _notification(what):
 
 
 func _on_Back_pressed():
+	if is_instance_valid(viewer) and viewer.visible:
+		viewer.close()
+		return
 	if level_is_finished:
 		_on_Menu_pressed()
 		return

@@ -19,7 +19,7 @@ const SHOTS = {
 	"hat_guard": [Vector2(500, 500), "_item"], "clue_trail": [Vector2(500, 500), "_item"], "clue_brush": [Vector2(500, 500), "_item"], "clue_socket": [Vector2(500, 500), "_item"],
 	"clue_1": [Vector2(1260, 840), "_clue_1"],
 	"outfit_detective": [Vector2(500, 500), "_outfit"], "outfit_pajama": [Vector2(500, 500), "_outfit"], "outfit_coral": [Vector2(500, 500), "_outfit"], "outfit_stripes": [Vector2(500, 500), "_outfit"],
-	"hat": [Vector2(500, 500), "_item"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_sleep": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
+	"hat": [Vector2(500, 500), "_item"], "hand_magnifier": [Vector2(500, 500), "_item"], "lens": [Vector2(1000, 1000), "_lens"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_sleep": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
 # O instante de cada cena que vira o quadrinho do caderno
 const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4, "boot_opening": 2.4, "boot_rocks": 3.4, "boot_lady": 7.4, "boot_dog": 5.2, "boot_ending": 10.8, "circus_opening": 7.4, "circus_backstage": 4.9, "circus_yard": 6.0, "circus_lake": 5.0, "circus_ending": 24.8, "museum_opening": 5.2, "museum_egypt": 9.8, "museum_dinos": 5.9, "museum_space": 7.9, "museum_ending": 28.6}
 # letra, x, y, z, escala, inclinação, giro
@@ -187,7 +187,17 @@ func _item(name):
 	if _kit.has_part(name, "Glow"):
 		piece.add_child(_kit.piece(name, Vector3(), 0.0, 1.0, "Glow", _kit.material(Color.white, 0.5, 0.0, 0.4)))
 	stand.add_child(piece)
+	if name == "hand_magnifier":
+		# De frente, com o cabo caindo para o lado
+		stand.transform.basis = Basis(Vector3.BACK, 0.6) * Basis(Vector3.RIGHT, deg2rad(35))
 	_view.add_child(stand)
+
+
+# A lupa de frente, que gui.py fura no vidro para passar sobre as fotos das pistas
+func _lens(_name):
+	_studio(Vector3(0, 0, 6.0), Vector3(0, 0, 0), 13.0)
+	var piece = _kit.piece("magnifier", Vector3(-0.14, 0.14, 0), 0.0, 1.0, "Mesh", _kit.character_material())
+	_view.add_child(piece)
 
 
 # Pista 1: a pegada da pantufa, enorme ao lado do pé da Júlia, à luz da lanterna

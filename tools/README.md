@@ -7,12 +7,13 @@ Tudo o que é visual é massinha gerada por código, e todo som é sintetizado. 
 | Modelos 3D (`game/models/*.glb`) | `python3 tools/clay/models.py [nome ...]` |
 | Relevo da massa (digitais, dedadas) | `python3 tools/clay/textures.py` |
 | Fotos em 3D para cartões, ícones e pistas | `cd game && godot --path . -s ../tools/clay/shoot_cards.gd [--only=icon,clue_1]` |
-| Botões, textos, diálogos, cartões e ícones | `python3 tools/clay/gui.py [buttons labels others cards icons collection casebook guess notices wall]` |
+| Botões, textos, diálogos, cartões e ícones | `python3 tools/clay/gui.py [buttons labels others cards icons collection casebook lens guess notices wall]` |
 | Logo (`textures/gui/others/GameLogo.png`) | passos descritos no começo de `tools/clay/logo.py` |
 | Sons e músicas | `python3 tools/clay/sounds.py [nomes]` (precisa do ffmpeg) |
 | Fotos das telas, para conferir | `cd game && godot --path . -s ../tools/clay/shoot_screens.gd [--stage=2] [--only=splash,level_2]` |
 | Teste das fases | `cd game && godot_headless --path . -s ../tools/tests/solve_levels.gd [--stage=1]` |
 | Teste das telas de um mundo, da abertura ao final | `cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd [--stage=2]` |
+| Teste da lupa, no armário e na foto da pista | `cd game && godot_headless --path . -s ../tools/tests/magnifier.gd` |
 
 Dependências do Python: `numpy scipy pillow scikit-image fast-simplification`. Godot 3.5.3.
 A fonte Titan One (`tools/clay/fonts`) usa a licença OFL.
@@ -59,6 +60,8 @@ As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica 
 - Os outros personagens (`Julia3D.CAST`) usam o corpo da Júlia. Cabeças e roupas: `tools/clay/friends.py`. Móveis, casas e objetos: `tools/clay/places.py`.
 - Para fotografar um instante de uma cena: `shoot_screens.gd --only=scene_2@7.5`.
 - `CasebookScreen.gd` é o caderno: uma página para cada caso, com as pistas e as cenas para rever.
+- `ClueViewer.gd` mostra a foto grande de uma pista, no caderno e na vitória da fase dela. A lupa passeia pela foto e para em `detail` (`Casebook.CLUES`), com o vidro desenhado por `lens.shader`.
+- A lupa que a Júlia leva (`hand_magnifier`) tem um lugar só dela no armário, `glass`: com ela em uma mão, a lanterna vai na outra. Nas fases e nos menus, `Julia3D.glass_view` mantém o vidro de frente para a câmera; as cenas usam as próprias poses.
 - `Room.gd` monta o quarto em 3D usado na tela inicial, no armário, nos cartões e nas cenas.
 - `Wardrobe.gd` lista as roupas e os objetos (`ITEMS`), ganhos por medalha de ouro ou achados numa fase.
 

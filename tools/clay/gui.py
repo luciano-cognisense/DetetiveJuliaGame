@@ -463,7 +463,7 @@ def icons():
 
 
 # Peças do armário e quantas medalhas de ouro cada uma pede (as mesmas de scripts/clay/Wardrobe.gd)
-WEAR = {'outfit_detective': 0, 'outfit_pajama': 2, 'outfit_coral': 4, 'outfit_stripes': 6, 'hat': 0, 'hand_lantern': 0, 'hat_straw': 0, 'hat_top': 0, 'hat_guard': 0}
+WEAR = {'outfit_detective': 0, 'outfit_pajama': 2, 'outfit_coral': 4, 'outfit_stripes': 6, 'hat': 0, 'hand_magnifier': 0, 'hand_lantern': 0, 'hat_straw': 0, 'hat_top': 0, 'hat_guard': 0}
 
 
 def level_badge(icon, color, path):
@@ -538,6 +538,17 @@ def print_photo(c, image, x, y, w, h):
     layer = Image.new('RGB', (c.w, c.h))
     layer.paste(image.resize((int(w * K), int(h * K)), Image.LANCZOS), (int(x * K), int(y * K)))
     c.rgb[win] = lin(np.asarray(layer) / 255.)[win]
+
+
+def lens():
+    """A lupa que passeia sobre as fotos (scripts/ClueViewer.gd): furada no vidro, com o meio dele no meio da imagem."""
+    photo = Image.open(f'{CARDS}/lens.png').convert('RGBA')
+    im = Image.new('RGBA', (960, 960))
+    im.paste(photo, (480 - 398, 480 - 398))
+    y, x = np.mgrid[:960, :960] - 479.5
+    pic = np.array(im)
+    pic[..., 3] = pic[..., 3] * np.clip(np.hypot(x, y) - 185, 0, 1)
+    Image.fromarray(pic).resize((672, 672), Image.LANCZOS).save(f'{GUI}/casebook/Lens.png')
 
 
 def casebook():
@@ -640,7 +651,7 @@ def wall():
 
 
 if __name__ == '__main__':
-    todo = {'buttons': buttons, 'labels': labels, 'others': others, 'cards': cards, 'icons': icons, 'collection': collection, 'casebook': casebook, 'guess': guess, 'notices': notices, 'wall': wall}
+    todo = {'buttons': buttons, 'labels': labels, 'others': others, 'cards': cards, 'icons': icons, 'collection': collection, 'casebook': casebook, 'lens': lens, 'guess': guess, 'notices': notices, 'wall': wall}
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor() as ex:
         for f in [ex.submit(todo[k]) for k in (sys.argv[1:] or todo)]:

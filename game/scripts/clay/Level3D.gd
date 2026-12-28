@@ -98,6 +98,7 @@ func build(level, stage, tile_size, treasure = null):
 
 	julia = Julia3D.new()
 	julia.lean = -0.30
+	julia.glass_view = deg2rad(PITCH)
 	julia.scale = Vector3.ONE * 1.42
 	add_child(julia)
 	if ClayKit.look(stage)["reflection"] > 0.0:

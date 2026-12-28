@@ -33,6 +33,11 @@ const EYES = ["Eyes", "EyesShut", "EyesSleep"]
 const BROWS = ["Brows", "BrowsUp", "BrowsSad", "BrowsBrave"]
 const MOUTHS = ["Smile", "Open", "Ooh", "Sad"]
 
+# A lupa: a inclinação que já vem no modelo (tools/clay/beach.py), quanto cai para fora e o tamanho ao ser mostrada
+const GLASS_TILT = deg2rad(-35.0)
+const GLASS_ROLL = 0.6
+const GLASS_SIZE = 1.4
+
 # Quanto tempo, parada, ainda olha para onde estava indo
 const LOOK_AHEAD = 0.45
 
@@ -46,6 +51,9 @@ var idle_facing = 0.0
 var lean = 0.0
 # Expressão fixa: [olhos, sobrancelhas, boca], ou null para a da pose
 var mood = null
+# Nas fases e nos menus, a lupa fica erguida ao lado dela, com o vidro para a câmera. As cenas têm as suas poses.
+# É a inclinação da câmera, em radianos, ou null
+var glass_view = null
 
 # Só da mulher da bota: sentada no banco, e com um pé descalço (o esquerdo dela)
 var seated = false setget _set_seated
@@ -79,7 +87,8 @@ var _leg_nodes = []
 var _face = {}
 var _parts = []
 var _clothes = []
-var _held = []
+# A lupa, quando está na mão
+var _glass
 var _clay
 # A mesma massa, com o contorno de nanquim do desenho
 var _inked
@@ -140,6 +149,7 @@ func wear(models):
 	for piece in _clothes:
 		piece.free()
 	_clothes.clear()
+	_glass = null
 	for model in models:
 		if model.begins_with("outfit_"):
 			_dress(model, "Torso", _body)
@@ -148,8 +158,12 @@ func wear(models):
 				_dress(model, "Arm", _arm_nodes[i]).scale.x = [-1, 1][i]
 				_dress(model, _leg_part(model, i), _leg_nodes[i]).scale.x = [-1, 1][i]
 		elif model.begins_with("hand_"):
-			var piece = _dress(model, "Mesh", _arm_nodes[1])
+			# Com a lupa em uma mão, a lanterna vai na outra
+			var hand = 0 if model != "hand_magnifier" and "hand_magnifier" in models else 1
+			var piece = _dress(model, "Mesh", _arm_nodes[hand])
 			piece.translation = HAND
+			if model == "hand_magnifier":
+				_glass = piece
 			if ClayKit.has_part(model, "Glow"):
 				piece.add_child(ClayKit.piece(model, Vector3(), 0.0, 1.0, "Glow", ClayKit.model_material(model, "Glow")))
 		elif model.begins_with("back_"):
@@ -329,6 +343,9 @@ func _process(delta):
 			target_nod = 0.32
 			arms = [Vector2(0.06, 0.12), Vector2(0.06, 0.12)]
 			_breathe = -0.04 + 0.015 * sin(_time * 1.6)
+	if _glass and glass_view != null and pose == Pose.IDLE:
+		# Parada, segura a lupa erguida
+		arms[1] = Vector2(0.62 + 0.03 * breath, 0.55)
 	var ease_arms = 1.0 - exp(-15.0 * delta)
 	for i in range(2):
 		_arms[i] = _arms[i].linear_interpolate(arms[i], ease_arms)
@@ -393,3 +410,14 @@ func _apply_pose():
 		# As pernas compensam a inclinação do corpo, para os pés ficarem no chão
 		_leg_nodes[i].rotation = Vector3(-_legs[i].y - _body.rotation.x * 0.8, 0, side * _legs[i].x - _sway)
 	_head.rotation = Vector3(_nod, 0, -_sway * 0.6)
+	if _glass and glass_view != null:
+		_show_glass()
+
+
+# O vidro sempre de frente para a câmera e para fora do corpo, para onde quer que ela vá
+func _show_glass():
+	var arm = _pivot.transform.basis * _body.transform.basis * _arm_nodes[1].transform.basis
+	var hand = arm.xform(HAND) + (_pivot.transform.basis * _body.transform.basis).xform(_arm_nodes[1].translation)
+	var roll = -GLASS_ROLL * clamp(hand.x / 0.25, -1.0, 1.0)
+	var view = Basis(Vector3.RIGHT, -glass_view) * Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, -GLASS_TILT)
+	_glass.transform.basis = (arm.orthonormalized().inverse() * view).scaled(Vector3.ONE * GLASS_SIZE)
