@@ -199,15 +199,16 @@ def footprint():
 
 
 def clue(kind='footprint'):
-    """A foto de pista: uma instantânea com a pegada, a caneca com o soninho ou o retalho do saco."""
+    """A foto de pista: uma instantânea com a pegada, o soninho caído ou o retalho do saco."""
     P = [slab(0, 0, 0, .36, .43, .022, WHITE, .02), slab(0, .055, .016, .30, .31, .014, NAVY, .01)]
     flat = lambda p, d, z=.030: smax(d, np.abs(p[2] - z) - .024, .01)
     if kind == 'footprint':
         up = lambda p: (p[0] * 1.5, p[2], (p[1] - .04) * 1.5)
         P += [(lambda p: flat(p, _sole(up(p), .02) / 1.5), hexc('#ffd86b'), 0), star_in_front(0, .15, .046, .060, NAVY, .010)]
-    elif kind == 'mug':
-        P += [(lambda p: flat(p, np.maximum(np.abs(p[0] + .05) - .125, np.abs(p[1] + .07) - .125)), hexc('#6fc3d8'), 0), (lambda p: flat(p, np.abs(length(p[0] - .09, p[1] + .07) - .065) - .020), hexc('#6fc3d8'), 0),
-              star_in_front(-.05, -.07, .046, .060, YELLOW, .010), (lambda p: flat(p, np.minimum(np.minimum(length(p[0] - .08, p[1] - .20) - .090, length(p[0] - .16, p[1] - .19) - .060), length(p[0], p[1] - .18) - .060)), LILAC, 0)]
+    elif kind == 'sleep':
+        puffs = ((0, .06, .150), (-.10, -.01, .090), (.10, -.01, .085), (0, -.04, .090))
+        P += [(lambda p: flat(p, np.min([length(p[0] - x, p[1] - y) - r for x, y, r in puffs], axis=0)), LILAC, 0),
+              (lambda p: flat(p, np.maximum(length(p[0], p[1] - .06) - .100, .080 - length(p[0] - .065, p[1] - .10)), .048), YELLOW, 0), (lambda p: flat(p, length(p[0] - .17, p[1] + .13) - .036), LILAC, 0)]
     else:
         zig = lambda p: .215 + .025 * np.sign(np.sin(np.arctan2(p[1] - .05, p[0]) * 8))
         P += [(lambda p: flat(p, (length(p[0], p[1] - .05) - zig(p)) * .7), hexc('#7078d0'), 0), (lambda p: flat(p, np.maximum(np.abs(p[0]) - .095, np.abs(p[1] - .05) - .085), .044), ORANGE, 0)]
@@ -268,5 +269,5 @@ def cross():
 
 
 ROOM = {'bed': bed, 'nightstand': nightstand, 'shelf': shelf, 'rug': rug, 'window': window, 'teddy': teddy, 'ball_star': ball_star, 'duck': duck, 'toy_car': toy_car, 'books': books,
-        'toy_blocks': lambda: toy_blocks(1), 'toy_blocks_2': lambda: toy_blocks(2), 'footprint': footprint, 'clue': clue, 'clue_mug': lambda: clue('mug'), 'clue_scrap': lambda: clue('scrap'), 'sleep': sleep, 'flag': flag, 'magnifier': magnifier,
+        'toy_blocks': lambda: toy_blocks(1), 'toy_blocks_2': lambda: toy_blocks(2), 'footprint': footprint, 'clue': clue, 'clue_sleep': lambda: clue('sleep'), 'clue_scrap': lambda: clue('scrap'), 'sleep': sleep, 'flag': flag, 'magnifier': magnifier,
         'hand_lantern': lantern, 'thought': thought, 'cross': cross}

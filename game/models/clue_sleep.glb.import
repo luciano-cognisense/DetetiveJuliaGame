@@ -2,12 +2,12 @@
 
 importer="scene"
 type="PackedScene"
-path="res://.import/mug.glb-796c23d444b2dc5268a495841f0e0726.scn"
+path="res://.import/clue_sleep.glb-4d1a6a508e1ba25ca24c41c940668d72.scn"
 
 [deps]
 
-source_file="res://models/mug.glb"
-dest_files=[ "res://.import/mug.glb-796c23d444b2dc5268a495841f0e0726.scn" ]
+source_file="res://models/clue_sleep.glb"
+dest_files=[ "res://.import/clue_sleep.glb-4d1a6a508e1ba25ca24c41c940668d72.scn" ]
 
 [params]
 

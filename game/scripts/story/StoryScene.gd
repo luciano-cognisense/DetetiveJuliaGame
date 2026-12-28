@@ -6,7 +6,7 @@ extends Spatial
 const Room = preload("res://scripts/clay/Room.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
 const DETECTIVE = ["outfit_detective", "hat", "hand_lantern"]
-const PICTURES = {"moon": 0.36, "cross": 0.95, "magnifier": 0.62, "sheep": 0.95, "sleep": 0.85, "footprint": 1.0}
+const PICTURES = {"moon": 0.36, "cross": 0.95, "magnifier": 0.62, "sleep": 0.85, "footprint": 1.0}
 
 var length = 10.0
 # Instantes em que a tela escurece para trocar de lugar
@@ -29,7 +29,7 @@ func play(_time):
 	pass
 
 
-# place: índice de ClayKit.PLACES
+# place: índice de ClayKit.PLACES, ou Room.BEA
 func set_place(place):
 	if room:
 		room.free()

@@ -220,21 +220,6 @@ def basketball():
     return {'Mesh': mesh([(lambda p: sphere(p, .16), color, 0)], (-.2, -.2, -.2), (.2, .2, .2), .0085, (.002, 9, 1), tris=5000, ground=False)}
 
 
-def mug():
-    """Caneca vazia, com o restinho de leite no fundo e a gota escorrida."""
-    c = hexc('#6fc3d8')
-    wall = lambda p: smax(np.abs(length(p[0], p[2]) - .155) - .020, np.abs(p[1] - .17) - .17, .015)
-    P = [(wall, c, 0), (lambda p: cylinder(mv(p, 0, .03, 0), .155, .03, .012), c, 0), (lambda p: cylinder(mv(p, 0, .075, 0), .137, .012, .006), WHITE, 0), (lambda p: length(length(p[0] - .20, p[1] - .17) - .080, p[2]) - .024, c, 0),
-         star_in_front(0, .17, .170, .070, YELLOW, .014), (lambda p: capsule(p, (-.10, .33, .145), (-.105, .20, .148), .016, .022), WHITE, 0)]
-    return {'Mesh': split(P, (-.22, -.02, -.22), (.34, .40, .22), .0115, 2600)}
-
-
-def pillow():
-    P = [(lambda p: ellipsoid(mv(p, 0, .13, 0), .40, .13, .28) + .10 * np.clip(.0 - np.abs(np.abs(p[0]) - np.abs(p[2]) * 1.4), -.2, 0) * 0 - .02 * (np.abs(p[0]) > .30) * (np.abs(p[2]) > .19), hexc('#a9c7f5'), 0)]
-    P += [star_on_top(-.12, .255, .04, .065, YELLOW, .02), star_on_top(.15, .250, -.05, .055, YELLOW, .02)]
-    return {'Mesh': split(P, (-.46, -.05, -.34), (.46, .32, .34), .017, 1800)}
-
-
 def scrap():
     """O pedaço rasgado do saco: fronha listrada com um remendo costurado. Deitado no chão."""
     r = np.random.RandomState(3)
@@ -269,20 +254,6 @@ def cat():
     return {'Mesh': split(P, (-.36, -.05, -.28), (.52, 1.0, .32), .0145, 5200)}
 
 
-def sheep():
-    """O carneirinho que o bandido conta, sem conseguir dormir. Vai dentro do balão."""
-    wool, face = hexc('#fffaf0'), hexc('#5a4a5e')
-    P = [egg(0, .02, 0, .25, .18, .12, wool)]
-    for i in range(11):
-        a = i * 2 * np.pi / 11
-        P.append(ball(np.cos(a) * .24, .02 + np.sin(a) * .16, .02, .085, wool, .02))
-    P += [ball(x, y, .10, .08, wool, .03) for x, y in ((-.12, .08), (.02, .10), (.10, -.03), (-.04, -.05))]
-    P += [stick((x, -.12, .02), (x, -.30, .02), .034, face) for x in (-.15, -.05, .08, .18)]
-    P += [egg(.31, .10, .07, .095, .115, .085, face), egg(.31, .21, .07, .10, .055, .08, wool, .02), egg(.21, .12, .08, .055, .028, .03, face), egg(.41, .12, .08, .055, .028, .03, face),
-          ball(.285, .12, .155, .020, WHITE), ball(.345, .12, .155, .020, WHITE)]
-    return {'Mesh': split(P, (-.36, -.36, -.16), (.50, .32, .22), .013, 2400, ground=False)}
-
-
 def owl():
     c, d, l = hexc('#8a6aa8'), hexc('#66488a'), hexc('#ead9f5')
     P = [egg(0, .42, 0, .27, .40, .23, c), egg(0, .34, .12, .18, .26, .13, l), egg(0, .055, .06, .17, .05, .13, ORANGE)]
@@ -310,6 +281,6 @@ PLACES = {
     'bed_didi': lambda: R.bed(hexc('#e8793e'), hexc('#ffd08a'), hexc('#f7b25c')), 'rug_didi': lambda: R.rug((hexc('#e0683c'), hexc('#2f8f9a'), hexc('#f2b84a'), hexc('#2f8f9a'), hexc('#e0683c'))),
     'door': lambda: door(hexc('#e8642c'), hexc('#f58a4c')), 'door_gaia': lambda: door(hexc('#7a5ad0'), hexc('#a088ea')),
     'castle': lambda: castle(1), 'castle_2': lambda: castle(2), 'moon_lamp': moon_lamp, 'bunny': bunny, 'rocket': rocket,
-    'bed_gaia': lambda: R.bed(hexc('#c667b8'), hexc('#f0a8dc'), hexc('#e08ad0')), 'rug_gaia': lambda: R.rug((hexc('#6a4bc4'), hexc('#e08ad0'), hexc('#8a6ae0'), hexc('#f0b8e4'), hexc('#6a4bc4'))),
+    'bed_bea': lambda: R.bed(hexc('#f28cae'), hexc('#ffd3df'), hexc('#ffb5c8')), 'bed_gaia': lambda: R.bed(hexc('#c667b8'), hexc('#f0a8dc'), hexc('#e08ad0')), 'rug_gaia': lambda: R.rug((hexc('#6a4bc4'), hexc('#e08ad0'), hexc('#8a6ae0'), hexc('#f0b8e4'), hexc('#6a4bc4'))),
     'trash_can': trash_can, 'trash_can_2': crate, 'streetlamp': streetlamp, 'house': lambda: house(1), 'house_2': lambda: house(2), 'bush': bush, 'bench': bench, 'fence': fence, 'mailbox': mailbox, 'hoop': hoop,
-    'basketball': basketball, 'mug': mug, 'pillow': pillow, 'scrap': scrap, 'cat': cat, 'owl': owl, 'sheep': sheep, 'phone': phone}
+    'basketball': basketball, 'scrap': scrap, 'cat': cat, 'owl': owl, 'phone': phone}

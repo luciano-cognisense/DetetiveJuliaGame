@@ -2,15 +2,15 @@
 
 importer="texture"
 type="StreamTexture"
-path="res://.import/clue_mugOff.png-20bf2d67510d6e8182be16019c31fd7e.stex"
+path="res://.import/clue_sleepOff.png-99f3d4200e0d9396ed901050e58fa675.stex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/gui/casebook/clue_mugOff.png"
-dest_files=[ "res://.import/clue_mugOff.png-20bf2d67510d6e8182be16019c31fd7e.stex" ]
+source_file="res://textures/gui/casebook/clue_sleepOff.png"
+dest_files=[ "res://.import/clue_sleepOff.png-99f3d4200e0d9396ed901050e58fa675.stex" ]
 
 [params]
 

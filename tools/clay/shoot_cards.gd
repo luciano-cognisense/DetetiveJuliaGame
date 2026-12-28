@@ -10,9 +10,9 @@ const SHOTS = {
 	"clue_2": [Vector2(1260, 840), "_clue_2"], "clue_3": [Vector2(1260, 840), "_clue_3"], "suspect_bandit": [Vector2(600, 600), "_suspect"], "suspect_cat": [Vector2(600, 600), "_suspect"], "suspect_owl": [Vector2(600, 600), "_suspect"],
 	"clue_1": [Vector2(1260, 840), "_clue_1"],
 	"outfit_detective": [Vector2(500, 500), "_outfit"], "outfit_pajama": [Vector2(500, 500), "_outfit"], "outfit_coral": [Vector2(500, 500), "_outfit"], "outfit_stripes": [Vector2(500, 500), "_outfit"],
-	"hat": [Vector2(500, 500), "_item"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_mug": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
+	"hat": [Vector2(500, 500), "_item"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_sleep": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
 # O instante de cada cena que vira o quadrinho do caderno
-const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 20.0}
+const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4}
 # letra, x, y, z, escala, inclinação, giro
 const LETTERS = [
 	["D_small", -1.62, 1.28, 0.1, 0.58, 0.14, 0.1], ["E_small", -1.14, 1.38, 0.1, 0.58, 0.08, 0.0], ["T_small", -0.68, 1.45, 0.1, 0.58, 0.05, 0.0], ["E_small", -0.22, 1.47, 0.1, 0.58, 0.0, 0.0],
@@ -149,12 +149,11 @@ func _clue_1(_name):
 	room.camera.look_at_from_position(Vector3(0.75, 2.0, 3.6), Vector3(0.42, 0.42, 0.0), Vector3.UP)
 
 
-# Pista 2: a caneca de leite vazia e um soninho caído, no quarto da Didi
+# Pista 2: um soninho que caiu do saco, no quarto da Didi
 func _clue_2(_name):
 	var room = _room("menu", 1)
-	_prop(room, "mug", Vector3(0.35, 0.05, 0.95), -0.5, 1.7)
-	var bubble = _prop(room, "sleep", Vector3(1.05, 0.30, 0.75), 0.15, 0.85)
-	bubble.rotation.z = -0.5
+	var bubble = _prop(room, "sleep", Vector3(0.72, 0.42, 0.85), 0.05, 1.25)
+	bubble.rotation.z = -0.35
 	_actor(room, null, Vector3(-0.35, 0.05, 0.15), 0.6, [Vector2(0.55, 0.3), Vector2(0.25, 0.9)], ["Eyes", "BrowsUp", "Ooh"])
 	_actor(room, "didi", Vector3(1.75, 0.05, 0.0), -0.45, [Vector2(0.95, 0.2), Vector2(0.3, 0.1)], ["Eyes", "BrowsUp", "Open"])
 	_beam(room, Vector3(0.75, 0.09, 0.8))

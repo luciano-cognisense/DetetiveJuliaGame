@@ -14,6 +14,11 @@ const DOOR = Vector3(-4.6, 0, WALL)
 # Meia largura da folha da porta (a mesma de tools/clay/places.py)
 const HINGE = 0.525
 # Um para cada lugar de ClayKit.PLACES. furniture: modelo, x, z, escala, giro; wallpaper: modelo, x, y, escala, inclinação
+# O quarto da Bea só aparece no final: nenhuma fase acontece nele
+const BEA = -1
+const BEA_ROOM = {"bed": "bed_bea", "wall": Color("2f8f86"), "skirting": Color("fff0d0"), "windows": [0.35, 7.4], "furniture": [
+	["nightstand", -1.2, -1.72, 1.0, 0.0], ["rug", 0.55, 0.15, 1.15, 0.0], ["bunny", -3.4, -1.5, 1.0, 0.25], ["plant", 1.5, -1.5, 1.0, 0.4], ["shelf", 2.75, -1.85, 1.05, 0.0], ["toy_car", -4.3, -1.3, 1.0, 0.4]],
+	"wallpaper": [["star", -3.4, 2.15, 0.12, -0.2], ["cloud", -2.4, 2.45, 0.26, 0.0], ["star", -1.5, 1.95, 0.10, 0.3], ["star", -1.0, 2.7, 0.11, 0.0], ["star", -3.0, 1.55, 0.09, 0.2], ["star", 1.7, 2.4, 0.12, -0.2]]}
 const PLACES = [
 	{"bed": "bed", "wall": Color("5a3f9c"), "skirting": Color("e9d9ff"), "windows": [0.35, -6.6, 7.4], "furniture": [
 		["nightstand", -1.2, -1.72, 1.0, 0.0], ["shelf", 2.45, -1.85, 1.05, 0.0], ["shelf", -4.75, -1.85, 1.05, 0.0], ["rug", 0.55, 0.15, 1.15, 0.0],
@@ -65,8 +70,8 @@ var _breathing = true
 
 func build(view = "menu", place = 0):
 	ClayKit.low_detail = false
-	_place = PLACES[place]
-	var mood = ClayKit.set_mood(1, place)
+	_place = BEA_ROOM if place == BEA else PLACES[place]
+	var mood = ClayKit.set_mood(1, max(0, place))
 	var lights = ClayKit.lights(22.0)
 	lights.get_child(0).rotation_degrees = Vector3(-38, -34, 0)
 	add_child(lights)

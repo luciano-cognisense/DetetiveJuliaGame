@@ -10,9 +10,7 @@ const CAST = {
 	"didi": {"head": "head_didi", "wear": ["outfit_didi"]},
 	"gaia": {"head": "head_gaia", "wear": ["outfit_gaia"]},
 	"bea": {"head": "head_bea", "wear": ["outfit_bea"]},
-	"bandit": {"head": "head_bandit", "wear": ["outfit_bandit", "back_sack"]},
-	# Sem a máscara, com as olheiras de quem não dorme
-	"bandit_tired": {"head": "head_bandit_tired", "wear": ["outfit_bandit"]}}
+	"bandit": {"head": "head_bandit", "wear": ["outfit_bandit", "back_sack"]}}
 
 const HIP = Vector3(0.068, 0.47, 0.0)
 const SHOULDER = Vector3(0.118, 0.762, 0.0)
@@ -89,8 +87,6 @@ func _init(who = null):
 		_head.add_child(piece)
 		if not part in ["Head", "Hair"]:
 			_face[part] = piece
-	if ClayKit.has_part(model, "Bags"):
-		_head.add_child(ClayKit.piece(model, Vector3(), 0.0, 1.0, "Bags", _clay))
 	for side in [-1, 1]:
 		var arm = Spatial.new()
 		arm.translation = SHOULDER * Vector3(side, 1, 1)

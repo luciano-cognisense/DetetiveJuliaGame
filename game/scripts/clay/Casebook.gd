@@ -9,7 +9,7 @@ const SCENES = ["opening", "scene_2", "scene_3", "scene_4", "ending"]
 # no limite de movimentos, e nunca na mesma fase de uma peça do armário. "model" é a foto que aparece na fase
 const CLUES = [
 	{"id": "clue_1", "model": "clue", "stage": 1, "level": 2, "cell": Vector2(12, 6)},
-	{"id": "clue_2", "model": "clue_mug", "stage": 1, "level": 9, "cell": Vector2(14, 4)},
+	{"id": "clue_2", "model": "clue_sleep", "stage": 1, "level": 9, "cell": Vector2(14, 4)},
 	{"id": "clue_3", "model": "clue_scrap", "stage": 1, "level": 17, "cell": Vector2(15, 11)},
 ]
 
