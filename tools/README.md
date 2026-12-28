@@ -20,7 +20,7 @@ A fonte Titan One (`tools/clay/fonts`) usa a licença OFL.
 ## O que está pronto
 
 `LevelService.READY` diz quantas fases de cada mundo dá para jogar. O resto aparece trancado, com a placa "Em breve".
-As fases, os modelos e os sons dos mundos 3 e 4 ainda são os do jogo base e ficam fora do APK pelo `exclude_filter`
+As fases, os modelos e os sons do mundo 4 ainda são os do jogo base e ficam fora do APK pelo `exclude_filter`
 de `game/export_presets.cfg`. Ao abrir um mundo, tire os arquivos dele dessa lista.
 
 ## Gerar o APK
@@ -36,7 +36,7 @@ A chave e a senha nunca entram no repositório. Aumente `version/code` a cada ve
 As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica as regras sobre elas, invisíveis, e
 `scripts/clay/Level3D.gd` monta e sincroniza a maquete 3D. Para mudar uma fase, edite a cena 2D normalmente.
 
-- `ClayKit.gd` guarda o visual e os climas de cada mundo (`STAGES`, `NIGHT`, `SEASIDE`).
+- `ClayKit.gd` guarda o visual e os climas de cada mundo (`STAGES`, `NIGHT`, `SEASIDE`, `SHOWTIME`).
 - `Scenery.gd` sorteia onde cada enfeite fica (`PLACE_SETS`). O sorteio é fixo por fase e recusa lugares que esconderiam o tabuleiro.
   Enfeite não pode parecer obstáculo: os blocos de montar são obstáculos, então não aparecem como enfeite.
 - `Ambience.gd` cuida do que está no ar, como o pó de sono.
@@ -46,10 +46,12 @@ As fases 2D em `scenes/levels` são a fonte da verdade: `LevelScreen.gd` aplica 
 ## História, pistas e armário
 
 - `Casebook.gd` lista, por mundo, as cenas (`SCENES`, na ordem: abertura, antes das fases 7, 13 e 19, e final) e as pistas (`CLUES`: fase e casa de cada uma).
-- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. Cada cena é um script de `game/scripts/story`, que usa `StoryScene.gd`; as do Mundo 2 usam `BeachScene.gd`.
+- `StoryScreen.gd` toca as cenas, sem texto. Um toque pula. Cada cena é um script de `game/scripts/story`, que usa `StoryScene.gd`; as do Mundo 2 usam `BeachScene.gd` e as do 3, `CircusScene.gd`.
 - `GuessScreen.gd` é o palpite antes do flagrante. Não há resposta errada.
 - O Mundo 1 tem quatro lugares, um a cada seis fases: quarto da Júlia, casa da Didi, casa da Gaia e ruas. Cores e obstáculos ficam em `ClayKit.PLACES`, os enfeites em `Scenery.PLACE_SETS` e os palcos das cenas em `Room.PLACES`. Obstáculo de um lugar nunca é enfeite nele.
 - O Mundo 2 (O Mistério da Bota) segue o mesmo modelo: deque, pedras, calçadão e praia. Os palcos ficam em `Beach.BEACH_PLACES`, o chão de água, lajotas e areia molhada em `clay_terrain.shader`, e os modelos em `tools/clay/beach.py`.
+- O Mundo 3 (O Nariz que Sumiu) também: picadeiro, bastidores, pátio de neve e lago congelado. Palcos em `Circus.CIRCUS_PLACES`, gelo riscado no `clay_terrain.shader` (`ice`), modelos em `tools/clay/circus.py`. Os túneis são as cartolas da mágica. O boneco de neve (`Snowman3D.gd`) só aparece no final: como enfeite, entregaria a solução.
+- `Rabbit3D.gd` é o coelho, com as mesmas poses de `Dog3D.gd`; no lago ele espera na chegada com a cenoura e foge.
 - `Dog3D.gd` é o cachorro. Na praia (fases 19 a 24) ele faz o papel do bandido: espera na chegada com a bota e foge.
 - Um mundo abre com as medalhas de ouro pedidas em `DataService` ou com o caso anterior resolvido.
 - Os outros personagens (`Julia3D.CAST`) usam o corpo da Júlia. Cabeças e roupas: `tools/clay/friends.py`. Móveis, casas e objetos: `tools/clay/places.py`.

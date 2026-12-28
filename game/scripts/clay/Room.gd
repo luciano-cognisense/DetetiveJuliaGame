@@ -131,6 +131,15 @@ func _build_ground():
 	add_child(ground)
 
 
+func _plane(size, position, material):
+	var plane = MeshInstance.new()
+	plane.mesh = PlaneMesh.new()
+	plane.mesh.size = size
+	plane.translation = position
+	plane.material_override = material
+	add_child(plane)
+
+
 func _build_walls():
 	_box(Vector3(60, 12, 0.4), Vector3(0, 6, WALL - 0.2), _place["wall"])
 	_box(Vector3(60, 0.24, 0.12), Vector3(0, 0.12, WALL + 0.04), _place["skirting"])
@@ -167,9 +176,14 @@ func _build_sky():
 	# O gramado atrás do calçamento
 	_box(Vector3(60, 0.16, 8.0), Vector3(0, 0.0, -5.6), Color("3f8f52"))
 	_box(Vector3(60, 0.20, 0.22), Vector3(0, 0.02, -1.45), Color("b4b0d6"))
+	_build_stars()
+
+
+# O céu da noite, com a lua e as estrelas
+func _build_stars(moon = Vector3(3.6, 5.3, -8.6)):
 	_box(Vector3(80, 30, 0.4), Vector3(0, 8, -9.0), Color("27346e"))
 	var bright = ClayKit.material(Color("fff0b8"), 0.4, 0.0, 0.8)
-	_hang("moon", Vector3(3.6, 5.3, -8.6), 0.75, 0.2, bright)
+	_hang("moon", moon, 0.75, 0.2, bright)
 	var random = RandomNumberGenerator.new()
 	random.seed = 7
 	for i in range(34):

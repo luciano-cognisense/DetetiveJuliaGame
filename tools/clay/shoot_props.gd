@@ -1,12 +1,13 @@
 extends SceneTree
 # Fotografa modelos lado a lado, para conferência. Rode de dentro de "game":
-#   godot --path . --resolution 1600x1000 -s ../tools/clay/shoot_props.gd --models=bed,teddy [--top] [--parts=Mesh,Glow]
-# Salva em tools/clay/cards/props.png. "--top" usa a câmera alta das fases.
+#   godot --path . --resolution 1600x1000 -s ../tools/clay/shoot_props.gd --models=bed,teddy [--top] [--parts=Mesh,Glow] [--name=props]
+# Salva em tools/clay/cards/<name>.png. "--top" usa a câmera alta das fases.
 
 var _frame = 0
 var _models = []
 var _parts = ["Mesh", "Glow", "Quilt", "Cloth"]
 var _top = false
+var _name = "props"
 
 
 func _init():
@@ -15,6 +16,8 @@ func _init():
 			_models = argument.substr(9).split(",")
 		if argument.begins_with("--parts="):
 			_parts = argument.substr(8).split(",")
+		if argument.begins_with("--name="):
+			_name = argument.substr(7)
 		if argument == "--top":
 			_top = true
 
@@ -26,7 +29,7 @@ func _idle(_delta):
 	if _frame == 9:
 		var image = root.get_texture().get_data()
 		image.flip_y()
-		image.save_png(ProjectSettings.globalize_path("res://") + "../tools/clay/cards/props.png")
+		image.save_png(ProjectSettings.globalize_path("res://") + "../tools/clay/cards/%s.png" % _name)
 		quit()
 
 

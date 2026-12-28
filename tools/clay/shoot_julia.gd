@@ -1,5 +1,5 @@
 extends SceneTree
-# Fotografa a Júlia para conferência: "godot --path game --resolution 2400x1100 -s ../tools/clay/shoot_julia.gd [--set=turn|slide|faces|outfits|cast|cast_back]"
+# Fotografa a Júlia para conferência: "godot --path game --resolution 2400x1100 -s ../tools/clay/shoot_julia.gd [--set=turn|slide|faces|outfits|cast|cast_back|circus|circus_back]"
 # Salva em tools/clay/cards/julia_<set>.png
 
 const SETS = {
@@ -8,6 +8,8 @@ const SETS = {
 	"outfits": [[0.0, "outfit_detective"], [0.35, "outfit_coral"], [0.35, "outfit_stripes"], [0.0, "outfit_pajama"]],
 	"cast": [[0.3, "didi"], [0.2, "gaia"], [-0.2, "bea"], [-0.3, "bandit"]],
 	"cast_back": [[2.6, "didi"], [2.6, "gaia"], [-0.4, "bandit"], [2.7, "bandit"]],
+	"circus": [[0.3, "clown"], [0.2, "mage"], [-0.2, "acrobat"], [-0.3, "clown"]],
+	"circus_back": [[2.6, "clown"], [2.6, "mage"], [2.9, "acrobat"], [0.9, "mage"]],
 	"faces": [[0.0, ["Eyes", "Brows", "Smile"]], [0.0, ["EyesShut", "BrowsUp", "Open"]], [0.0, ["Eyes", "BrowsUp", "Ooh"]], [0.0, ["Eyes", "BrowsSad", "Sad"]]],
 }
 var _frame = 0
@@ -52,7 +54,7 @@ func _build():
 	var faces = _set == "faces"
 	for i in range(4):
 		var shot = SETS[_set][i]
-		var julia = Julia3D.new(shot[1]) if _set.begins_with("cast") else Julia3D.new()
+		var julia = Julia3D.new(shot[1]) if _set.begins_with("c") else Julia3D.new()
 		julia.translation.x = (i - 1.5) * (0.72 if faces else 0.90)
 		julia.idle_facing = shot[0]
 		stage.add_child(julia)
@@ -62,11 +64,15 @@ func _build():
 		var sway = 0.0
 		if faces:
 			julia.mood = shot[1]
-		elif _set.begins_with("cast"):
+		elif _set.begins_with("c"):
 			julia.mood = [["Eyes", "BrowsUp", "Ooh"], ["EyesSleep", "Brows", "Smile"], ["Eyes", "Brows", "Open"], ["Eyes", "BrowsSad", "Sad"]][i]
 			if shot[1] == "bandit":
 				arms = [Vector2(0.5, 0.5), Vector2(0.10, 0.75)]
 				legs = [Vector2(0.1, 0.4), Vector2(0.1, -0.4)]
+			if _set == "circus" and i == 3:
+				julia.wear(["outfit_clown", "hat_nose"])
+			if _set == "circus_back" and i == 2:
+				julia.wear(["outfit_acrobat", "back_scarf"])
 		elif shot[1] == "slide":
 			arms = [Vector2(1.75, 0.15), Vector2(1.15, 0.15)]
 			legs = [Vector2(0.24, 0.30), Vector2(0.20, -0.30)]

@@ -1,7 +1,7 @@
 extends SceneTree
 # Joga um mundo inteiro como um jogador novo: abre o jogo, vê a abertura, vence as 24 fases pelo caminho mais curto que
 # passa pelo que elas escondem, vê as cenas no meio, dá o palpite, chega ao final e passa pelo caderno e pelo armário. Começa sempre com um save vazio, na memória.
-# No Mundo 2, começa com o caso 1 resolvido e as medalhas todas de prata.
+# Nos Mundos 2 e 3, começa com os casos anteriores resolvidos e as medalhas todas de prata.
 #   cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd [--stage=2]
 
 class NoFile:
@@ -20,7 +20,8 @@ class Swipe:
 # O que cada mundo tem: peça escondida, suspeitos e a pergunta do palpite guardada no save
 const WORLDS = {
 	1: {"item": "hand_lantern", "suspects": ["cat", "owl"], "guess": "guess"},
-	2: {"item": "hat_straw", "suspects": ["seagull", "crab"], "guess": "guess_2"}}
+	2: {"item": "hat_straw", "suspects": ["seagull", "crab"], "guess": "guess_2"},
+	3: {"item": "hat_top", "suspects": ["rabbit", "acrobat"], "guess": "guess_3"}}
 
 var _wait = 0
 var _failures = 0
@@ -59,8 +60,8 @@ func _idle(delta):
 			root.get_node("Sound").muted = true
 			root.get_node("DataService").save_game = NoFile.new()
 			root.get_node("DataService")._create_game_data()
-			if _stage == 2:
-				var levels = root.get_node("DataService").game_data["levels_status"]["stage_1"]
+			for before in range(1, _stage):
+				var levels = root.get_node("DataService").game_data["levels_status"]["stage_%d" % before]
 				for level in levels.values():
 					level["enabled"] = true
 					level["max_medal_obtained"] = "Silver"
@@ -123,9 +124,11 @@ func _idle(delta):
 			_check("todas as cenas vistas e o caso resolvido", casebook.is_solved(_stage) and casebook.SCENES[_stage] == root.get_node("DataService").game_data["scenes_seen"])
 			current_scene._viewing = false
 			_check("o caderno abre no caso certo", current_scene._case == _stage)
-			_check("o caso resolvido abre o próximo mundo", root.get_node("DataService")._get_stage_enabled(2))
-			current_scene._on_Page_pressed(3 - _stage)
-			_check("a seta vira a página", current_scene._case == 3 - _stage)
+			var next = _stage + 1
+			_check("o caso resolvido abre o próximo mundo, se já existe", root.get_node("DataService")._get_stage_enabled(next) == root.get_node("LevelService").is_ready(next))
+			var page = 2 if _stage == 1 else _stage - 1
+			current_scene._on_Page_pressed(page)
+			_check("a seta vira a página", current_scene._case == page)
 			change_scene("res://scenes/screens/CollectionScreen.tscn")
 			_next()
 		11:

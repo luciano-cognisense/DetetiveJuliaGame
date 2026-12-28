@@ -1,0 +1,15 @@
+[remap]
+
+importer="ogg_vorbis"
+type="AudioStreamOGGVorbis"
+path="res://.import/ambience_circus.ogg-b5cf43726693ec19ebcfa32c2baa91ef.oggstr"
+
+[deps]
+
+source_file="res://audio/music/ambience_circus.ogg"
+dest_files=[ "res://.import/ambience_circus.ogg-b5cf43726693ec19ebcfa32c2baa91ef.oggstr" ]
+
+[params]
+
+loop=true
+loop_offset=0

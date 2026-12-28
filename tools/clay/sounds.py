@@ -120,11 +120,11 @@ def wander(t, speed, seed, floor=0.0):
 
 # ---------------------------------------------------------------- efeitos
 
-# Timbre de cada mundo: blocos de brinquedo, barril de madeira, cristal e areia (no deserto os blocos são baús de madeira)
+# Timbre de cada mundo: blocos de brinquedo, barril de madeira, tambor de circo no gelo e areia (no deserto os blocos são baús de madeira)
 KNOCK = {
     1: ([392, 705, 1190, 1930], [42, 54, 70, 95], [0.55, 0.45, 0.30, 0.16]),
     2: ([235, 490, 840, 1330], [34, 46, 62, 85], [0.55, 0.50, 0.32, 0.15]),
-    3: ([1175, 1865, 2960, 4430], [9, 12, 17, 24], [0.34, 0.26, 0.16, 0.08]),
+    3: ([310, 1175, 2090, 3520], [30, 17, 24, 34], [0.60, 0.26, 0.15, 0.08]),
     4: ([260, 470, 800, 1250], [60, 72, 90, 110], [0.40, 0.35, 0.22, 0.10])}
 WOOD = ([210, 455, 790, 1290], [30, 40, 55, 75], [0.55, 0.50, 0.32, 0.16])
 
@@ -164,7 +164,9 @@ def slide(world):
         drops = np.abs(loop_noise(t, hill(34, 0.7), 24)) ** 2
         x = loop_noise(t, hill(1150, 0.70), 13) * wander(t, 14, 14, 0.6) + 0.55 * loop_noise(t, hill(3900, 0.5), 14) * drops / drops.max() * 3
     elif world == 3:
-        x = loop_noise(t, hill(1700, 0.70), 15) + 0.45 * loop_noise(t, hill(3520, 0.05), 16) + 0.3 * loop_noise(t, hill(2350, 0.04), 17)
+        # Pés no gelo: o risco agudo dos patins por cima de um chiado liso
+        blade = np.abs(loop_noise(t, hill(16, 0.6), 17))
+        x = loop_noise(t, hill(2100, 0.75), 15) + 0.55 * loop_noise(t, hill(4700, 0.22), 16) * (0.4 + 0.9 * blade / blade.max())
     else:
         grains = np.abs(loop_noise(t, hill(60, 0.8), 18)) ** 1.5
         x = loop_noise(t, hill(3300, 0.65), 19) * (0.35 + 0.5 * grains / grains.max() * 2)
@@ -234,6 +236,62 @@ def bike_bell():
     """Trim-trim da campainha."""
     ring = [(0.045 * i, 0.5 * (0.85 ** i), modes([2350, 3790, 5480], [9, 13, 20], [0.5, 0.3, 0.16], 0.7)) for i in range(6)]
     return mix(1.5, *ring, *[(a + 0.42, g * 0.9, x) for a, g, x in ring])
+
+
+def boing():
+    """O pulo do coelho: uma mola curtinha."""
+    s = seconds(0.42)
+    f = np.interp(s, [0, 0.05, 0.42], [210, 420, 300]) * (1 + 0.16 * np.sin(2 * np.pi * 17 * s) * np.exp(-s * 6))
+    phase = 2 * np.pi * np.cumsum(f) / RATE
+    spring = (np.sin(phase) + 0.45 * np.sin(2 * phase) + 0.22 * np.sin(3.02 * phase)) * np.exp(-s * 8)
+    return mix(0.46, (0, 1.0, attack(spring, 0.004)), (0, 0.35, thud(300, 160, 0.10, 44, 151, 2200)))
+
+
+def crunch():
+    """Nhac: três mordidas na cenoura."""
+    def bite(seed):
+        rng = np.random.default_rng(seed)
+        ticks = [(rng.uniform(0, 0.055), rng.uniform(0.3, 0.9), band(noise(500, seed + i), 1300, 6200) * np.exp(-np.arange(500) / 70)) for i in range(9)]
+        return mix(0.13, (0, 0.8, thud(560, 300, 0.07, 58, seed, 3200)), *ticks)
+    return mix(0.62, (0, 1.0, bite(161)), (0.19, 0.8, bite(171)), (0.38, 0.65, bite(181)))
+
+
+def honk():
+    """Fom-fom: o nariz do palhaço no lugar."""
+    def horn(t, k):
+        s = seconds(t)
+        f = 233 * k * np.interp(s / t, [0, 0.12, 0.8, 1], [0.86, 1.0, 1.0, 0.80])
+        phase = 2 * np.pi * np.cumsum(f) / RATE
+        reed = sum(np.sin(n * phase) / n ** 0.6 for n in range(1, 12))
+        return attack((band(reed, 380, 1500) + 0.35 * band(reed, 1900, 3600)) * np.interp(s / t, [0, 0.06, 0.8, 1], [0, 1, 0.8, 0]), 0.004)
+    return mix(0.62, (0, 0.9, horn(0.16, 1.0)), (0.22, 1.0, horn(0.32, 1.0)))
+
+
+def drumroll():
+    """O rufar que segura o suspense, com o prato no fim."""
+    rng = np.random.default_rng(191)
+    hits = [(i * 0.042, 0.35 + 0.65 * (i / 40) ** 1.4 * rng.uniform(0.85, 1.0), mix(0.09, (0, 0.6, thud(330, 190, 0.09, 48, 192 + i % 5, 2400)), (0, 0.55, band(noise(2600, 200 + i), 1600, 6500) * np.exp(-np.arange(2600) / 620)))) for i in range(40)]
+    s = seconds(1.3)
+    crash = band(noise(len(s), 251), 2600, 11000) * np.exp(-s * 3.6)
+    return fade_out(mix(3.1, *hits, (1.70, 0.9, thud(150, 70, 0.22, 16, 252)), (1.70, 0.65, attack(crash))), 0.4)
+
+
+def applause():
+    """A plateia batendo palmas: centenas de estalinhos que chegam e vão embora."""
+    t = 3.4
+    rng = np.random.default_rng(261)
+    claps = [band(noise(1300, 262 + i), 700 * rng.uniform(0.8, 1.3), 3600) * np.exp(-np.arange(1300) / rng.uniform(150, 300)) for i in range(12)]
+    out = np.zeros(int(t * RATE))
+    for person in range(46):
+        at, pace = rng.uniform(0, 0.5), rng.uniform(0.19, 0.28)
+        end = rng.uniform(2.1, 3.2)
+        while at < end:
+            i = int(at * RATE)
+            x = claps[rng.integers(12)] * rng.uniform(0.3, 1.0)
+            x = x[:len(out) - i]
+            out[i:i + len(x)] += x
+            at += pace * rng.uniform(0.9, 1.1)
+    return fade_out(out * np.interp(seconds(t), [0, 0.35, 2.2, t], [0.3, 1, 0.9, 0.2]), 0.7)
 
 
 def hole_in():
@@ -539,20 +597,58 @@ def music_dog_chase():
     return song.render(1.1, 0.18, (1.0, 0.10))
 
 
-def music_cave():
-    song = Song(66, 56)
-    chords = ["F3 C4 Ab4", "Db3 Ab3 F4", "Bb2 F3 Db4", "C3 G3 Eb4"]
-    a = "C5:2 -:1 Ab4:1 F4:3 -:1 Db5:2 C5:1 Bb4:1 G4:3 -:1"
-    b = "F5:2 -:1 Eb5:1 Db5:2 Ab4:2 Bb4:1 Db5:1 F5:2 Eb5:3 -:1"
-    for part, text in enumerate([a, b, a]):
-        song.tune(part * 16, text, "bell", 0.26, 0.2, seed=part)
-    song.tune(48, "Ab4:2 C5:2 G4:3 -:1", "bell", 0.26, 0.2, seed=9)
-    for bar in range(14):
-        names = chords[bar % 4] if bar < 12 else ["F3 C4 Ab4", "C3 G3 Eb4"][bar - 12]
-        song.pad(bar * 4, 4, names, 0.05)
-        low, mid, high = names.split()
-        song.tune(bar * 4, "%s:1.5 %s:1 %s:1.5" % (low, high, mid), "kalimba", 0.13, -0.35, seed=60 + bar)
-    return song.render(3.6, 0.60, (1.5, 0.36))
+# Mundo 3: o circo. Um baixo que manda e dois acordes que respondem
+CIRCUS = {"Dm": ("D3 A2", "F4 A4 D5"), "Gm": ("G2 D3", "G4 Bb4 D5"), "A7": ("A2 E3", "G4 C#5 E5"), "Bb": ("Bb2 F3", "F4 Bb4 D5"), "F": ("F3 C3", "F4 A4 C5"), "C7": ("C3 G3", "G4 Bb4 E5"), "D": ("D3 A2", "F#4 A4 D5"), "G": ("G2 D3", "G4 B4 D5")}
+
+
+def music_circus():
+    """Mundo 3: uma valsa de circo na ponta dos pés. Em menor, porque falta um nariz; no meio ela lembra que é festa."""
+    song = Song(126, 144)
+    chords = "Dm Dm A7 A7 Gm A7 Dm A7 Dm Dm Gm Gm A7 A7 Dm Dm F C7 C7 F Bb F A7 A7 Dm Dm A7 A7 Gm A7 Dm A7 " \
+             "D G A7 D D G A7 D Gm Gm Dm Dm Bb A7 Dm A7"
+    for bar, name in enumerate(chords.split()):
+        bass, chord = CIRCUS[name]
+        song.add(bar * 3, note(note_hz(bass.split()[bar % 2]), 1.6, "string"), 0.34, -0.15)
+        for beat in (1, 2):
+            for i, n in enumerate(chord.split()):
+                song.add(bar * 3 + beat + 0.015 * i, note(note_hz(n), 0.32, "marimba"), 0.068, 0.35 - 0.2 * i)
+        if bar % 2:
+            song.add(bar * 3 + 2, snap(1900 + bar), 0.050, 0.3)
+        # Um triângulo a cada quatro compassos
+        if bar % 4 == 3:
+            song.add(bar * 3 + 1, note(note_hz("D7"), 1.2, "bell"), 0.035, -0.4)
+    a = "D5:1 F5:.5 E5:.5 D5:1 A5:2 G#5:1 A5:1 G5:.5 F5:.5 E5:1 C#5:3 Bb4:1 D5:.5 C#5:.5 D5:1 E5:1 G5:1 C#5:1 D5:2 A4:1 -:1 C#5:1 E5:1"
+    b = "D5:1 F5:.5 E5:.5 D5:1 A5:2 A5:1 Bb5:1 A5:.5 G5:.5 D5:1 G5:3 G#5:1 A5:.5 G#5:.5 A5:1 G5:1 E5:1 C#5:1 D5:3 -:3"
+    c = "A5:1 C6:1 A5:1 G5:2 E5:1 Bb5:1 G5:1 E5:1 F5:3 D5:1 F5:1 Bb5:1 A5:2 F5:1 E5:1 G5:1 C#5:1 E5:3"
+    d = "F#5:1 A5:1 D6:1 B5:2 G5:1 E5:1 G5:1 C#6:1 A5:3 F#5:1 D5:1 F#5:1 G5:1 B5:1 D6:1 C#6:1 A5:1 E5:1 D5:3"
+    e = "Bb5:1 A5:.5 G5:.5 D5:1 G5:3 A5:1 G5:.5 F5:.5 D5:1 F5:3 F5:1 D5:1 Bb4:1 C#5:1 E5:1 G5:1 F5:1 E5:1 D5:1 C#5:3"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.27, 1), (24, b, "marimba", 0.27, 2), (48, c, "kalimba", 0.28, 3), (72, a, "bell", 0.19, 4), (96, d, "kalimba", 0.29, 5), (120, e, "bell", 0.19, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.7, 0.27, (1.5, 0.12))
+
+
+def music_gallop():
+    """Mundo 3, no lago: a valsa vira galope atrás do coelho. Um-dois, um-dois, sem parar para respirar."""
+    song = Song(158, 96)
+    chords = "Dm Dm A7 A7 Gm A7 Dm A7 Dm Dm A7 A7 Gm A7 Dm Dm F C7 Bb F Gm Dm A7 A7"
+    for bar, name in enumerate(chords.split()):
+        bass, chord = CIRCUS[name]
+        for beat in range(4):
+            song.add(bar * 4 + beat, note(note_hz(bass.split()[beat % 2]), 0.7, "string"), 0.26, -0.15)
+            for i, n in enumerate(chord.split()):
+                song.add(bar * 4 + beat + 0.5, note(note_hz(n), 0.22, "marimba"), 0.062, 0.35 - 0.2 * i)
+            song.add(bar * 4 + beat, thud(170, 80, 0.13, 30, seed=2000 + bar), 0.10 if beat % 2 == 0 else 0.05, -0.1)
+        # Caixinha em galope: tá, ta-ta
+        for beat, gain in ((0, .04), (.5, .03), (.75, .04), (1, .05), (1.5, .03), (1.75, .04), (2, .04), (2.5, .03), (2.75, .04), (3, .05), (3.5, .03), (3.75, .04)):
+            song.add(bar * 4 + beat, band(noise(1000, 2100 + bar * 16 + int(beat * 4)), 2600, 8000) * np.exp(-np.arange(1000) / 170), gain, 0.3)
+    a = "D5:.5 F5:.25 E5:.25 D5:.5 F5:.5 A5:1 G#5:.5 A5:.5 D6:.5 A5:.5 F5:.5 A5:.5 D5:1 -:1 G5:.5 F5:.25 E5:.25 C#5:.5 E5:.5 G5:1 F#5:.5 G5:.5 Bb5:.5 G5:.5 E5:.5 C#5:.5 A4:1 -:1"
+    b = "Bb4:.5 D5:.5 G5:.5 Bb5:.5 A5:.5 G5:.5 E5:.5 C#5:.5 D5:.5 F5:.5 A5:.5 D6:.5 C#6:.5 A5:.5 G5:.5 E5:.5 F5:1 D5:1 -:2 C#5:.5 D5:.5 E5:.5 G5:.5 A5:1 -:1"
+    e = "Bb4:.5 D5:.5 G5:.5 Bb5:.5 A5:.5 G5:.5 E5:.5 C#5:.5 D5:1 A5:1 D6:1 -:1 G5:.5 A5:.5 Bb5:.5 G5:.5 A5:.5 G5:.5 E5:.5 C#5:.5 D5:1 F5:1 D5:1 -:1"
+    c = "C6:1 A5:.5 C6:.5 F5:1 A5:1 G5:.5 A5:.5 Bb5:.5 G5:.5 E5:1 C5:1 D5:1 F5:.5 Bb5:.5 D6:1 Bb5:1 A5:.5 C6:.5 A5:.5 F5:.5 C5:1 F5:1"
+    d = "Bb5:1 G5:.5 Bb5:.5 D6:1 Bb5:1 A5:1 F5:.5 A5:.5 D5:1 F5:1 E5:.5 G5:.5 C#6:.5 G5:.5 E5:.5 C#5:.5 E5:.5 G5:.5 A5:1 G5:.5 E5:.5 C#5:1 -:1"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.25, 1), (16, b, "marimba", 0.25, 2), (32, a, "bell", 0.17, 3), (48, e, "bell", 0.17, 4), (64, c, "kalimba", 0.26, 5), (80, d, "kalimba", 0.26, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.1, 0.18, (1.0, 0.10))
 
 
 def music_desert():
@@ -659,10 +755,9 @@ def cricket(rng):
     return np.sin(2 * np.pi * f * s) * low_pass(pulses, 300) * np.sin(np.pi * s / t) ** 0.5
 
 
-def drip(rng):
-    f = rng.uniform(700, 1900)
-    s = seconds(0.09)
-    return attack(np.sin(2 * np.pi * np.cumsum(f * (1 + 0.55 * s / 0.09)) / RATE) * np.exp(-s * 45))
+def jingle(rng):
+    f = rng.uniform(2300, 3300)
+    return mix(0.7, *[(0.07 * i, 0.5 * 0.7 ** i, modes([f * k, f * k * 2.7], [9, 16], [1, 0.4], 0.45)) for i, k in enumerate(rng.uniform(0.94, 1.06, 3))])
 
 
 def ambience(kind):
@@ -679,8 +774,14 @@ def ambience(kind):
         return waves() + 0.55 * room(scatter(t, 7, 354, gull), 1.4, 0.5)
     if kind == "night":
         return 0.5 * breeze(700, 320) + 0.75 * scatter(t, 26, 321, cricket)
-    if kind == "cave":
-        return 0.45 * loop_noise(t, hill(330, 0.6), 330) * wander(t, 0.2, 331, 0.5) + 2.6 * room(scatter(t, 24, 332, drip), 2.8, 0.75)
+    if kind == "circus":
+        # Debaixo da lona: o vento lá fora, o pano que ondula e a plateia cochichando longe
+        flap = np.abs(loop_noise(t, hill(5, 0.5), 334))
+        crowd = loop_noise(t, hill(520, 0.45), 335) * (0.5 + 0.5 * np.abs(loop_noise(t, hill(4.5, 0.4), 336)))
+        return 0.7 * breeze(360, 330) + 0.22 * loop_noise(t, hill(240, 0.5), 333) * flap + 0.30 * crowd * wander(t, 0.2, 337, 0.3)
+    if kind == "snow":
+        # Noite de neve: vento fino e, de vez em quando, um sininho no varal de luzes
+        return breeze(640, 340, 0.16) + 0.5 * room(scatter(t, 9, 341, jingle), 1.8, 0.5)
     return breeze(850, 340, 0.12)
 
 
@@ -691,6 +792,7 @@ EFFECTS = {
     "wear_on": (wear_on, -7), "wear_off": (wear_off, -9), "assemble": (assemble, -10),
     "hole_in": (hole_in, -7), "hole_out": (hole_out, -7), "wind": (wind, -9), "drag": (drag, -10), "new_item": (new_item, -8), "treasure": (treasure, -8), "lose": (lose, -7), "title": (title, -11),
     "quack": (quack, -6), "bark": (bark, -8), "growl": (growl, -12), "splash": (splash, -10), "bike_bell": (bike_bell, -13),
+    "boing": (boing, -9), "crunch": (crunch, -9), "honk": (honk, -8), "drumroll": (drumroll, -9), "applause": (applause, -10),
     "step_room": (lambda: step("room"), -8), "slide_away": (slide_away, -10), "step_grass": (lambda: step("grass"), -8), "step_crystal": (lambda: step("crystal"), -8)}
 for _w in KNOCK:
     EFFECTS["slide_%d" % _w] = (lambda w=_w: slide(w), {1: -12, 2: -12, 3: -13, 4: -11}[_w])
@@ -702,9 +804,9 @@ for _k in ("Bronze", "Silver", "Gold"):
 
 LONG = {
     "theme": (music_theme, -22),
-    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_shore, -25), "chase_2": (music_dog_chase, -25), "stage_3": (music_cave, -25), "stage_4": (music_desert, -25),
+    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_shore, -25), "chase_2": (music_dog_chase, -25), "stage_3": (music_circus, -25), "chase_3": (music_gallop, -25), "stage_4": (music_desert, -25),
     "ambience_room": (lambda: ambience("room"), -38), "ambience_sea": (lambda: ambience("sea"), -35), "ambience_night": (lambda: ambience("night"), -36),
-    "ambience_cave": (lambda: ambience("cave"), -35), "ambience_desert": (lambda: ambience("desert"), -36)}
+    "ambience_circus": (lambda: ambience("circus"), -37), "ambience_snow": (lambda: ambience("snow"), -36), "ambience_desert": (lambda: ambience("desert"), -36)}
 
 
 def ffmpeg(*args, data=None):

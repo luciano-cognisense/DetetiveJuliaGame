@@ -67,15 +67,6 @@ func build(view = "menu", place = 0):
 	camera.current = true
 
 
-func _plane(size, position, material):
-	var plane = MeshInstance.new()
-	plane.mesh = PlaneMesh.new()
-	plane.mesh.size = size
-	plane.translation = position
-	plane.material_override = material
-	add_child(plane)
-
-
 func _build_horizon():
 	for x in [-19.0, 2.0, 21.0]:
 		_scenery.put("hills", Vector3(x, _place["sea"], -31.0), 0.0, 2.2)

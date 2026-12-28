@@ -2,7 +2,7 @@ extends Node
 
 
 # O fundo de cada mundo
-const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd")}
+const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd"), 3: preload("res://scripts/clay/Circus.gd")}
 
 
 # Called when the node enters the scene tree for the first time.

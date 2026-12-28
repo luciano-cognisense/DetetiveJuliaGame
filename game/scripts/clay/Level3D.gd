@@ -6,6 +6,7 @@ extends Spatial
 const Terrain = preload("res://scripts/clay/Terrain.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
 const Dog3D = preload("res://scripts/clay/Dog3D.gd")
+const Rabbit3D = preload("res://scripts/clay/Rabbit3D.gd")
 const Scenery = preload("res://scripts/clay/Scenery.gd")
 const Ambience = preload("res://scripts/clay/Ambience.gd")
 const TRAIL_SHADER = preload("res://shaders/clay_trail.shader")
@@ -14,9 +15,9 @@ const TRAIL_LIFE = 2.6
 # Sulco e beirada do rastro, conforme o chão de cada mundo
 const TRAIL_COLORS = {
 	1: [Color(0.80, 0.76, 1.0, 0.42), Color(1.0, 0.97, 0.80, 0.70)], 2: [Color(0.80, 0.95, 1.0, 0.34), Color(1.0, 1.0, 1.0, 0.62)],
-	3: [Color(0.36, 0.20, 0.45, 0.30), Color(0.95, 0.80, 1.0, 0.45)], 4: [Color(0.66, 0.42, 0.10, 0.36), Color(1.0, 0.92, 0.62, 0.55)]}
-# Cor dos farelos de cada pedra. No Mundo 2 ela muda com o lugar (ClayKit.look)
-const CRUMBS = {1: Color("ffd23c"), 3: Color("7fd3e6"), 4: Color("c67a40")}
+	3: [Color(0.62, 0.80, 0.98, 0.40), Color(1.0, 1.0, 1.0, 0.85)], 4: [Color(0.66, 0.42, 0.10, 0.36), Color(1.0, 0.92, 0.62, 0.55)]}
+# Cor dos farelos de cada pedra. Nos Mundos 2 e 3 ela muda com o lugar (ClayKit.look)
+const CRUMBS = {1: Color("ffd23c"), 4: Color("c67a40")}
 # A fase em que quem foge fica encurralado
 const LAST_CHASE = 24
 const PITCH = 57.0
@@ -44,9 +45,10 @@ var _cells = {}
 var _occupied = []
 var _end_cell
 var _treat
-# Na perseguição, quem espera na chegada é o bandido (ou, no Mundo 2, o cachorro com a bota).
+# Na perseguição, quem espera na chegada é o bandido (no Mundo 2, o cachorro com a bota; no 3, o coelho com a cenoura).
 # Ele pula para o platô quando a Júlia chega perto
 var _bandit
+# O cachorro ou o coelho: as poses têm os mesmos nomes
 var _dog
 var _refuge
 var _dodge = 0.0
@@ -173,11 +175,12 @@ func _ground(cell):
 
 
 # Pegadas no chão, na última casa antes da chegada: o bandido, ou o cachorro, passou por ali.
-# No Mundo 2 elas só existem onde alguém já viu a bota sumir, e na água não ficam marcas
+# No Mundo 2 elas só existem onde alguém já viu a bota sumir, e na água não ficam marcas. No 3, só do lado de fora:
+# as sapatilhas no pátio e o coelho no lago
 func _build_footprints():
-	if not ClayKit.has_places(_stage) or (_stage == 2 and ClayKit.place < 2):
+	if not ClayKit.has_places(_stage) or (_stage != 1 and ClayKit.place < 2):
 		return
-	var model = "footprint" if _stage == 1 else "pawprint"
+	var model = {1: "footprint", 2: "pawprint", 3: "bunnyprint" if is_chase() else "slipperprint"}[_stage]
 	for step in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		if _cells.get(_end_cell - step, true) or _tile_name(_end_cell - step) == "Wall":
 			continue
@@ -215,7 +218,7 @@ func _build_decoration():
 				_place(stage["rock"] + ("_2" if int(cell.x * 5 + cell.y * 3) % 7 < 3 else ""), cell)
 			Vector2(1, 7):
 				if stage["pebble"] != "":
-					_place(stage["pebble"], cell, 1.0, true, ClayKit.material(Color("d9a5e0")) if _stage == 3 else null)
+					_place(stage["pebble"], cell, 1.0, true, null)
 			Vector2(6, 6):
 				_place("tree", cell + Vector2.DOWN)
 			Vector2(5, 4), Vector2(7, 4):
@@ -286,9 +289,9 @@ func is_chase():
 # O bandido fica na chegada até a Júlia encostar, e o esconderijo dele é o platô livre mais perto
 func _build_bandit():
 	_treat.visible = false
-	if _stage == 2:
-		_dog = Dog3D.new()
-		_dog.hold("boot")
+	if _stage in [2, 3]:
+		_dog = Dog3D.new() if _stage == 2 else Rabbit3D.new()
+		_dog.hold("boot" if _stage == 2 else "carrot")
 		_bandit = _dog
 	else:
 		_bandit = Julia3D.new("bandit")
@@ -370,11 +373,11 @@ func _flee(delta, direction):
 	_bandit.visible = _escape < 2.1
 
 
-# Na chegada, um soninho (ou a lupa, no Mundo 2) espera a Júlia e uma bandeirinha marca o lugar de longe
+# Na chegada, um soninho (ou a lupa, nos Mundos 2 e 3) espera a Júlia e uma bandeirinha marca o lugar de longe
 func _build_goal():
 	_treat = Spatial.new()
 	_treat.translation = Vector3(_end_cell.x + 0.5, 0, _end_cell.y + 0.5)
-	if _stage == 2:
+	if _stage in [2, 3]:
 		var glass = ClayKit.piece("magnifier", Vector3(-0.12, 0.10, 0), 0.0, 0.78, "Mesh", ClayKit.material(Color.white, 0.6))
 		_treat.add_child(glass)
 	else:
@@ -386,7 +389,7 @@ func _build_goal():
 	# De preferência onde a bandeira não esconda o tabuleiro
 	_scenery.prepare(_cells, _size, _occupied)
 	var spots = [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 2), Vector2(1, 2), Vector2(-1, 0), Vector2(1, 0), Vector2.DOWN]
-	var flag = "flag_sea" if _stage == 2 else "flag"
+	var flag = {2: "flag_sea", 3: "flag_circus"}.get(_stage, "flag")
 	for i in range(spots.size()):
 		var foot = _end_cell + spots[i] + Vector2(0.5, 0.5) - spots[i] * 0.08
 		if _scenery.fits(flag, foot, 1.0, i < 7):
@@ -522,7 +525,7 @@ func _drop_crumbs(direction):
 		color = ClayKit.look(_stage).get("crumb", CRUMBS.get(_stage))
 	else:
 		# Um bloco que não saiu do lugar
-		color = {2: Color("dcecf5"), 4: Color("b79a72")}.get(_stage, ClayKit.look(_stage)["side_2"])
+		color = {2: Color("dcecf5"), 3: Color("8a5fd0"), 4: Color("b79a72")}.get(_stage, ClayKit.look(_stage)["side_2"])
 	_crumbs.material_override = ClayKit.material(color)
 	_crumbs.translation = _to_world(_player.position) + Vector3(direction.x * 0.45, 0.35, direction.y * 0.45)
 	_crumbs.direction = Vector3(-direction.x * 0.7, 1.0, -direction.y * 0.7)
@@ -545,9 +548,6 @@ func _build_ambience(stage, mood):
 	if stage == 2:
 		for i in range(3):
 			_ambience.add_flyer("gull_fly", Vector3(corners[i].x, 2.9, corners[i].y), 2.0, 1.9)
-	elif stage == 3:
-		for i in range(3):
-			_ambience.add_flyer("bat", Vector3(corners[i].x, 2.4, corners[i].y), 1.6, 1.25)
 
 
 func _is_visible(point):

@@ -6,7 +6,8 @@ extends Node
 # As cenas de cada mundo, na ordem: a abertura, as que vêm antes das fases 7, 13 e 19, e o final
 const SCENES = {
 	1: ["opening", "scene_2", "scene_3", "scene_4", "ending"],
-	2: ["boot_opening", "boot_rocks", "boot_lady", "boot_dog", "boot_ending"]}
+	2: ["boot_opening", "boot_rocks", "boot_lady", "boot_dog", "boot_ending"],
+	3: ["circus_opening", "circus_backstage", "circus_yard", "circus_lake", "circus_ending"]}
 # Três pistas por mundo. "cell" segue as regras de Wardrobe.ITEMS: fora do caminho mais curto, com folga
 # no limite de movimentos, e nunca na mesma fase de uma peça do armário. "model" é a foto que aparece na fase
 const CLUES = [
@@ -16,6 +17,9 @@ const CLUES = [
 	{"id": "clue_4", "model": "clue_bite", "stage": 2, "level": 8, "cell": Vector2(16, 4)},
 	{"id": "clue_5", "model": "clue_paw", "stage": 2, "level": 11, "cell": Vector2(8, 8)},
 	{"id": "clue_6", "model": "clue_fur", "stage": 2, "level": 15, "cell": Vector2(11, 5)},
+	{"id": "clue_7", "model": "clue_carrot", "stage": 3, "level": 8, "cell": Vector2(14, 4)},
+	{"id": "clue_8", "model": "clue_slipper", "stage": 3, "level": 14, "cell": Vector2(14, 6)},
+	{"id": "clue_9", "model": "clue_scarf", "stage": 3, "level": 16, "cell": Vector2(12, 6)},
 ]
 
 # A última pista achada, que o caderno abre sozinho

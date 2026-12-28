@@ -4,14 +4,11 @@ extends "res://scripts/story/StoryScene.gd"
 
 const Beach = preload("res://scripts/clay/Beach.gd")
 const Dog3D = preload("res://scripts/clay/Dog3D.gd")
-const INVESTIGATOR = ["outfit_detective", "hat", "hand_magnifier"]
 # Lugares, na ordem de Beach.BEACH_PLACES
 const DECK = 0
 const ROCKS = 1
 const BOARDWALK = 2
 const SAND = 3
-# A silhueta da bota que falta, nos balões
-const GHOST = Color("b9b0cf")
 # Onde a mulher fica sentada, no banco do calçadão
 const SEAT = Vector3(1.0, -0.21, -0.93)
 
@@ -39,19 +36,6 @@ func run(dog, points, from, to, time, pose = Dog3D.Pose.RUN):
 	walk(dog, points, from, to, time, pose)
 	if time >= to:
 		dog.pose = Dog3D.Pose.STAND
-
-
-# Objeto em pé dentro de um balão. Com "color", só a silhueta dele
-func picture(model, x, y, size, color = null, tilt = 0.0):
-	var clay = ClayKit.material(Color.white, 0.4, 0.0, 0.15)
-	if color:
-		# Só a silhueta: o que está faltando
-		clay = SpatialMaterial.new()
-		clay.flags_unshaded = true
-		clay.albedo_color = color
-	var piece = ClayKit.piece(model, Vector3(x, y, 0.46 if model == "cross" else 0.16), -PI / 2 if model == "boot" else 0.0, size, "Mesh", clay)
-	piece.rotation.z = tilt
-	return piece
 
 
 # O balão fica virado para quem assiste, então a bota aparece de lado

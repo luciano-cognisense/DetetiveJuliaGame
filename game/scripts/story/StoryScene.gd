@@ -6,6 +6,9 @@ extends Spatial
 const Room = preload("res://scripts/clay/Room.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
 const DETECTIVE = ["outfit_detective", "hat", "hand_lantern"]
+const INVESTIGATOR = ["outfit_detective", "hat", "hand_magnifier"]
+# A silhueta do que está faltando, nos balões
+const GHOST = Color("b9b0cf")
 const PICTURES = {"moon": 0.36, "cross": 0.95, "magnifier": 0.62, "sleep": 0.85, "footprint": 1.0}
 
 var length = 10.0
@@ -144,6 +147,19 @@ func drop_balloon():
 	if balloon:
 		balloon.queue_free()
 		balloon = null
+
+
+# Objeto em pé dentro de um balão. Com "color", só a silhueta dele
+func picture(model, x, y, size, color = null, tilt = 0.0):
+	var clay = ClayKit.material(Color.white, 0.4, 0.0, 0.15)
+	if color:
+		# Só a silhueta: o que está faltando
+		clay = SpatialMaterial.new()
+		clay.flags_unshaded = true
+		clay.albedo_color = color
+	var piece = ClayKit.piece(model, Vector3(x, y, 0.46 if model == "cross" else 0.16), -PI / 2 if model == "boot" else 0.0, size, "Mesh", clay)
+	piece.rotation.z = tilt
+	return piece
 
 
 # Só o rosto de alguém, para dentro de um balão

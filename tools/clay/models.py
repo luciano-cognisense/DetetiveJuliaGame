@@ -12,6 +12,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from beach import BEACH
+from circus import CIRCUS
 from friends import FRIENDS
 from julia import JULIA
 from places import PLACES
@@ -321,6 +322,7 @@ MODELS = {
     **FRIENDS,
     **PLACES,
     **BEACH,
+    **CIRCUS,
 }
 
 

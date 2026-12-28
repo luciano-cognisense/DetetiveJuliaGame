@@ -14,7 +14,11 @@ const CAST = {
 	# Gente grande: o corpo cresce, e a cabeça nem tanto
 	"dad": {"head": "head_dad", "wear": ["outfit_dad"], "size": 1.42, "head_size": 0.76},
 	"lady": {"head": "head_lady", "wear": ["outfit_lady"], "size": 1.36, "head_size": 0.76},
-	"vendor": {"head": "head_vendor", "wear": ["outfit_vendor"], "size": 1.36, "head_size": 0.76}}
+	"vendor": {"head": "head_vendor", "wear": ["outfit_vendor"], "size": 1.36, "head_size": 0.76},
+	# O circo do Mundo 3. O palhaço começa sem o nariz ("hat_nose")
+	"clown": {"head": "head_clown", "wear": ["outfit_clown"], "size": 1.36, "head_size": 0.80},
+	"mage": {"head": "head_mage", "wear": ["outfit_mage", "back_cape", "hat_top"], "size": 1.36, "head_size": 0.76},
+	"acrobat": {"head": "head_acrobat", "wear": ["outfit_acrobat"]}}
 
 const HIP = Vector3(0.068, 0.47, 0.0)
 const SHOULDER = Vector3(0.118, 0.762, 0.0)

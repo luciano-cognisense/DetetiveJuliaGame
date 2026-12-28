@@ -42,6 +42,8 @@ uniform float stars = 0.0;
 uniform float water = 0.0;
 uniform float tiles = 0.0;
 uniform float ripples = 0.0;
+// Mundo 3: gelo riscado pelos patins
+uniform float ice = 0.0;
 
 // Marcas de polegar no topo dos platôs (mais fundas na neve)
 uniform float thumbs = 0.6;
@@ -179,6 +181,25 @@ void fragment() {
 		push += vec3(0.0, 0.0, cos(wave)) * 0.16 * floor_mask;
 		float wet = 0.5 + 0.5 * sin(p.x * 0.5 + 1.8 * sin(p.y * 0.35 + 0.8));
 		col *= mix(1.0, (0.88 + 0.16 * wet) * (0.96 + 0.05 * sin(wave)), floor_mask);
+	}
+	if (ice > 0.5 && floor_mask > 0.0) {
+		// Manchas claras de gelo velho e riscos finos de patins, uns retos e outros em arco
+		vec2 p = world_pos.xz;
+		float cloudy = 0.5 + 0.5 * sin(p.x * 0.62 + 1.7 * sin(p.y * 0.53 + 0.4)) * sin(p.y * 0.71 + 1.5 * sin(p.x * 0.39));
+		vec3 frozen = mix(col * vec3(0.84, 0.93, 1.0), mix(col, vec3(0.93, 0.97, 1.0), 0.42), cloudy);
+		float marks = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float k = float(i);
+			float turn = 0.5 + k * 1.15;
+			vec2 q = vec2(p.x * cos(turn) + p.y * sin(turn), p.y * cos(turn) - p.x * sin(turn));
+			float row = q.y * 0.42 + 0.35 * sin(q.x * (0.30 + 0.10 * k) + k * 2.0);
+			float id = floor(row);
+			float gate = smoothstep(0.35, 0.60, sin(q.x * 0.55 + id * 5.7 + k * 3.1));
+			marks += (1.0 - smoothstep(0.004, 0.016, abs(fract(row) - 0.5))) * gate;
+		}
+		float s = clamp(marks, 0.0, 1.0) * floor_mask;
+		col = mix(col, mix(frozen, vec3(0.97, 0.99, 1.0), s * 0.75), floor_mask);
+		push *= mix(1.0, 0.45, floor_mask);
 	}
 	col = mix(col, vec3(0.21, 0.19, 0.17), raw);
 	vec3 n = normalize(wn - push);
