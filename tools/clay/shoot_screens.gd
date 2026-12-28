@@ -1,6 +1,6 @@
 extends SceneTree
 # Passeia pelas telas do jogo e fotografa cada uma. Usa um save de mentira, na memória.
-#   godot --path . --resolution 1600x720 -s ../tools/clay/shoot_screens.gd [--only=splash,level_1]
+#   godot --path . --resolution 1600x720 -s ../tools/clay/shoot_screens.gd [--only=splash,level_1] [--no-ink]
 # As fotos saem em tools/clay/cards/screen_<nome>.png
 
 const SCREENS = {"splash": "SplashScreen", "stages": "StageSelectionScreen", "levels": "LevelSelectionScreen", "closet": "CollectionScreen", "casebook": "CasebookScreen",
@@ -11,10 +11,13 @@ const STORY_TIMES = {"story_1": 2.2, "story_2": 4.9, "story_3": 6.0, "story_4": 
 var _queue = SCREENS.keys()
 var _frame = 0
 var _screen
+var _ink = true
 
 
 func _init():
 	for argument in OS.get_cmdline_args():
+		if argument == "--no-ink":
+			_ink = false
 		if argument.begins_with("--only="):
 			_queue = Array(argument.substr(7).split(","))
 
@@ -44,6 +47,7 @@ func _open(name):
 	var data = root.get_node("DataService")
 	root.get_node("Sound").muted = true
 	root.get_node("ClayKit").last_level = null
+	root.get_node("ClayKit").outlined = _ink
 	globals.opened = true
 	globals.current_stage_index = 1
 	globals.story = "opening"

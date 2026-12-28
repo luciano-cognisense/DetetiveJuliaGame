@@ -71,6 +71,8 @@ var last_level
 var mood
 # Nas fases as peças aparecem pequenas: usa as malhas leves, para poupar o celular
 var low_detail = false
+# Contorno escuro nos personagens
+var outlined = true
 var _meshes = {}
 var _materials = {}
 var _halos = {}
@@ -165,7 +167,8 @@ func inked_material():
 		var ink = ShaderMaterial.new()
 		ink.shader = OUTLINE_SHADER
 		_materials["inked"] = character_material().duplicate()
-		_materials["inked"].next_pass = ink
+		if outlined:
+			_materials["inked"].next_pass = ink
 	return _materials["inked"]
 
 
