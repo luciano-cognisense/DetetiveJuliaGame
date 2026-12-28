@@ -11,6 +11,7 @@ import fast_simplification
 import numpy as np
 from scipy.spatial import cKDTree
 
+from beach import BEACH
 from friends import FRIENDS
 from julia import JULIA
 from places import PLACES
@@ -319,6 +320,7 @@ MODELS = {
     **JULIA,
     **FRIENDS,
     **PLACES,
+    **BEACH,
 }
 
 

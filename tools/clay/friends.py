@@ -59,9 +59,8 @@ def _hair_mesh(P, tris=9500, lo=(-.52, -.26, -.46), hi=(.52, .80, .36)):
     return mesh_split(P, lo, hi, .0135, (.0015, 9, 2), tris=tris, ground=False, ao_dist=.10)
 
 
-def straight_hair():
-    """Didi: liso e repicado até o pescoço, com franja."""
-    base, dark = hexc('#4a2e22'), hexc('#22130e')
+def straight_hair(base=hexc('#4a2e22'), dark=hexc('#22130e')):
+    """Didi: liso e repicado até o pescoço, com franja. Também é o cabelo da mulher da bota."""
     line = lambda x: np.interp(x, [-.34, -.245, -.17, -.06, .02, .05, .10, .17, .245, .34], [.18, .36, .425, .452, .478, .490, .470, .430, .36, .18])
 
     def strands(p):
