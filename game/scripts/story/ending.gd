@@ -1,22 +1,23 @@
 extends "res://scripts/story/StoryScene.gd"
-# O final: a bola de basquete erra, a corda acerta, os sonos voltam. Sem a máscara, o bandido é só alguém que não
-# consegue dormir; as amigas dividem um soninho com ele, e todo mundo dorme na casa da Júlia.
+# O final, como no desenho: a bola de basquete erra, a corda acerta e o bandido fica preso na rua. Os sonos voltam para
+# casa e cada menina dorme na própria cama. A Júlia é a última, com o caso resolvido.
 
 
 const THROW_BALL = 1.7
 const THROW_ROPE = 4.0
 const CAUGHT = 4.8
 const OPEN = 6.0
-const TRUTH = 8.6
-const SHARE = 13.0
-const HOME = 17.0
+const PRISON = 8.2
+# Quando a rua dá lugar aos quartos, e quando cada quarto dá lugar ao próximo
+const BEDS = [11.0, 13.8, 16.4, 19.0]
 const STOP = Vector3(1.0, 0, 0.35)
 const JULIA_AT = Vector3(-1.35, 0, 0.35)
 const RIM = Vector3(3.55, 1.62, -0.78)
 const SACK = Vector3(2.0, 0, 0.55)
-const FRIENDS = [Vector3(-0.05, 0, 0.75), Vector3(2.0, 0, 0.55), Vector3(2.75, 0, 0.75)]
-# Onde cada um dorme, da esquerda para a direita
-const SLEEPERS = {"julia": -0.95, "bandit_tired": -0.08, "didi": 0.79, "gaia": 1.62, "bea": 2.45}
+const FRIENDS = [Vector3(-0.50, 0, -0.15), Vector3(0.22, 0, -0.30)]
+# Quem dorme em cada quarto: personagem (null é a Júlia) e lugar do quarto
+var _beds = [["bea", Room.BEA], ["didi", 1], ["gaia", 2], [null, 0]]
+const DREAM = Vector3(-1.72, 1.52, -1.35)
 
 var _bandit
 var _didi
@@ -26,13 +27,13 @@ var _lasso
 var _rope
 var _sack
 var _sleeps = []
-var _shared = []
-var _asleep = []
+var _sleeper
+var _dream
 
 
 func start():
-	length = 22.5
-	cuts = [TRUTH, HOME]
+	length = 24.5
+	cuts = BEDS
 	Sound.set_tracks(["ambience_night", "chase"], 0.7)
 	set_place(3)
 	_bandit = add_actor("bandit", Vector3(-1.6, 0, 0.35))
@@ -45,12 +46,14 @@ func start():
 
 
 func play(time):
-	if time < TRUTH:
+	if time < BEDS[0]:
 		_play_chase(time)
-	elif time < HOME:
-		_play_truth(time)
-	else:
-		_play_night(time)
+		_play_prison(time)
+		return
+	for i in range(BEDS.size() - 1, -1, -1):
+		if time >= BEDS[i]:
+			_play_bed(i, time - BEDS[i], time)
+			return
 
 
 func _play_chase(time):
@@ -130,81 +133,59 @@ func _stretch_rope(from, to):
 	_rope.scale = Vector3(1, 1, from.distance_to(to))
 
 
-func _play_truth(time):
-	if once("mask", time, TRUTH):
-		_rope.visible = false
-		for piece in _sleeps:
-			piece.visible = false
-		_bandit.free()
-		_bandit = add_actor("bandit_tired", STOP + Vector3(0, 0, 0.35), 0.0)
-		_sack.translation = Vector3(3.35, 0, -0.2)
-		_ball.visible = false
-		julia.pose = Julia3D.Pose.IDLE
-		julia.translation = FRIENDS[0]
-		julia.idle_facing = 0.75
-		_didi = add_actor("didi", FRIENDS[1], -0.75)
-		_gaia = add_actor("gaia", FRIENDS[2], -0.85)
-	if time < SHARE:
-		aim(Vector3(1.05, 1.62, 4.1).linear_interpolate(Vector3(1.05, 1.62, 3.8), (time - TRUTH) / (SHARE - TRUTH)), Vector3(1.05, 1.04, 0.3), 34.0)
-		# Os olhos pesam, mas não fecham
-		_bandit.mood = ["EyesSleep" if fmod(time, 1.5) > 1.2 else "Eyes", "BrowsSad", "Sad"]
-		for actor in [julia, _didi, _gaia]:
-			actor.mood = ["Eyes", "BrowsUp", "Ooh"] if time < TRUTH + 2.6 else ["Eyes", "BrowsSad", "Smile"]
-	if once("sheep", time, TRUTH + 1.0):
-		think(STOP + Vector3(0, 1.72, 0.1), 0.52, ["sheep", "cross"])
-		Sound.play("swipe")
-	if once("idea", time, SHARE - 0.9):
-		drop_balloon()
-		think(julia.translation + Vector3(0.1, 1.78, 0), 0.40, ["sleep"])
-		Sound.play("new_item")
-	if once("share", time, SHARE):
-		drop_balloon()
-		for actor in [julia, _didi, _gaia]:
-			actor.mood = ["Eyes", "Brows", "Open"]
-			_shared.append(add_sleep(actor.translation, 0.3))
-		Sound.play("treasure")
-	if time < SHARE:
+# O bandido amarrado, de cara fechada, e as amigas em volta comemorando
+func _play_prison(time):
+	if once("friends", time, OPEN + 0.6):
+		_didi = add_actor("didi", Vector3(-4.6, 0, -0.15))
+		_gaia = add_actor("gaia", Vector3(-5.2, 0, -0.30))
+	if time < OPEN + 0.6:
 		return
-	aim(Vector3(1.05, 1.62, 3.8), Vector3(1.05, 1.04, 0.3), 34.0)
-	# Um pedacinho do sono de cada uma vira um soninho para ele
-	var t = smoothstep(SHARE + 0.2, SHARE + 1.6, time)
-	var above = STOP + Vector3(0, 1.62, 0.1)
-	for i in range(3):
-		var from = [julia, _didi, _gaia][i].translation + Vector3(0, 0.75, 0.4)
-		_shared[i].translation = arc(from, above, t, 0.45)
-		_shared[i].visible = t < 1.0
-		_shared[i].scale = Vector3.ONE * 0.34
-	if once("whole", time, SHARE + 1.6):
-		_shared.append(add_sleep(above, 0.75))
-		burst(above, Color("cdb8ff"), 20)
+	walk(_didi, [Vector3(-4.6, 0, -0.15), FRIENDS[0]], OPEN + 0.6, PRISON, time)
+	walk(_gaia, [Vector3(-5.2, 0, -0.30), FRIENDS[1]], OPEN + 0.6, PRISON + 0.2, time)
+	if once("sulk", time, PRISON):
 		_bandit.pose = Julia3D.Pose.IDLE
+		_bandit.mood = ["Eyes", "BrowsBrave", "Sad"]
+		_bandit.bump()
+		julia.pose = Julia3D.Pose.IDLE
+		julia.mood = ["Eyes", "BrowsBrave", "Smile"]
+		Sound.play("tap")
+	if time >= PRISON:
+		var close = smoothstep(PRISON, BEDS[0], time)
+		aim(Vector3(0.45, 1.75, lerp(5.2, 4.7, close)), Vector3(0.35, 0.95, 0.0), 34.0)
+		_bandit.idle_facing = 0.5 * sin((time - PRISON) * 2.4)
+	if once("solved", time, PRISON + 0.7):
+		for actor in [julia, _didi, _gaia]:
+			actor.mood = null
+			actor.pose = Julia3D.Pose.CHEER
 		Sound.play("new_item")
-	if _shared.size() > 3:
-		_shared[3].translation = above + Vector3(0, 0.05 * sin(time * 3.0), 0)
-		_bandit.mood = ["EyesSleep" if time > SHARE + 2.6 else "Eyes", "Brows", "Smile"]
 
 
-# A festa do pijama: todo mundo dorme, e o bandido abraçado ao travesseiro
-func _play_night(time):
-	if once("night", time, HOME):
-		set_place(0)
-		Sound.set_tracks(["ambience_room", "theme"], 0.35)
-		for who in SLEEPERS:
-			var x = SLEEPERS[who]
-			var actor = add_actor(null if who == "julia" else who, Vector3())
-			if who == "julia":
-				actor.wear(["outfit_pajama"])
-			lay(actor, Vector3(x, 0.24, 0.15), 0.12)
-			actor.mood = ["EyesSleep", "Brows", "Smile"]
-			actor.idle_facing = 0.0
-			var hug = who == "bandit_tired"
-			actor.freeze([Vector2(0.05, 1.30), Vector2(0.05, 1.30)] if hug else [Vector2(0.16, 0.12), Vector2(0.16, 0.12)], [Vector2(0.04, 0), Vector2(0.04, 0)])
-			add_prop("pillow", Vector3(x, 0.04, -0.95), 0.0, 0.92)
-			if hug:
-				var pillow = add_prop("pillow", Vector3(x, 0.40, -0.42), 0.25, 0.70)
-				pillow.rotation.x = 0.12
-			_asleep.append([actor, add_sleep(Vector3(x + 0.24, 1.0, -0.95), 0.5)])
-		Sound.play("tap", 0.4)
-	aim(Vector3(0.75, 3.1, 2.6).linear_interpolate(Vector3(0.75, 3.5, 3.1), (time - HOME) / (length - HOME)), Vector3(0.75, 0.35, -0.45), 38.0)
-	for i in range(_asleep.size()):
-		_asleep[i][1].translation.y = 1.0 + 0.06 * sin(time * 2.0 + i * 1.3)
+# O soninho volta, ela boceja, vira para o lado e dorme
+func _play_bed(index, since, time):
+	var who = _beds[index][0]
+	if once("bed_%d" % index, time, BEDS[index]):
+		set_place(_beds[index][1])
+		if index == 0:
+			Sound.set_tracks(["ambience_room", "theme"], 0.35)
+		_sleeper = add_actor(who, Vector3())
+		if who == null:
+			_sleeper.wear(["outfit_pajama"])
+		lay(_sleeper, Room.BED + Vector3(0, 0.50, 0.20))
+		_sleeper.pose = Julia3D.Pose.SAD
+		room.sleeper_quilt.visible = true
+		room.made_quilt.visible = false
+		_dream = add_sleep(DREAM, 0.8)
+	var arrive = smoothstep(0.1, 1.0, since)
+	_dream.translation = DREAM + Vector3(0.5, 1.5, 0.3) * (1.0 - arrive) + Vector3(0, 0.05 * sin(time * 2.4), 0)
+	if since < 0.9:
+		_sleeper.mood = ["Eyes", "BrowsUp", "Smile"]
+	elif since < 1.6:
+		_sleeper.mood = ["EyesSleep", "BrowsUp", "Open"]
+	else:
+		_sleeper.mood = ["EyesSleep", "Brows", "Smile"]
+	if once("yawn_%d" % index, time, BEDS[index] + 0.9):
+		Sound.play("swipe", 0.5)
+	_sleeper.idle_facing = 0.75 * smoothstep(1.6, 2.2, since)
+	# Na cama da Júlia, a câmera se afasta devagar e a história termina
+	var away = smoothstep(2.2, 5.5, since) if index == _beds.size() - 1 else 0.0
+	aim(Vector3(-1.1, 2.6, 1.7).linear_interpolate(Vector3(0.4, 2.3, 4.4), away), Vector3(-2.0, 0.95, -1.15).linear_interpolate(Vector3(-0.9, 0.95, -0.9), away), 36.0)

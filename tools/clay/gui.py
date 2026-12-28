@@ -573,7 +573,7 @@ def casebook():
     c.clay(text(c, 78, 24, 'Pista nova!', 22), rgb('#1f8f84'), bevel=4, shadow=2, strength=.6, wobble=.35)
     c.save(f'{GUI}/casebook/NewClue.png')
     level_badge(icon_magnifier, rgb('#2f9d92'), 'casebook/ClueBadge')
-    for name in ('clue', 'clue_mug', 'clue_scrap'):
+    for name in ('clue', 'clue_sleep', 'clue_scrap'):
         for state in ('Locked', 'Off'):
             card(name, f'casebook/{name}', state, seed=5)
     c = Canvas(196, 52, 12)

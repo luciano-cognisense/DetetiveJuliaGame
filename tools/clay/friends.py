@@ -152,16 +152,6 @@ def beanie(mask=True):
     return _hair_mesh(P, 7000)
 
 
-def eye_bags():
-    """Sem a máscara: as olheiras de quem não dorme faz tempo."""
-    P = []
-    for s in (-1, 1):
-        for k, (dy, w, c) in enumerate(((.090, .015, hexc('#6a3350')), (.116, .007, hexc('#7a4030')))):
-            line = [(s * (J.EYE_X + .052 * np.cos(a)), J.EYE_Y - dy + .034 - .036 * np.sin(a)) for a in np.linspace(.25, np.pi - .25, 7)]
-            P.append((taper(trace(line, .001), np.interp(range(7), [0, 3, 6], [.003, w, .003])), c, 0))
-    return {'Bags': J._face(P, tris=1200)}
-
-
 def bandit_clothes():
     cut = lambda p: J._tube(p, [(.435, .146, .114), (.50, .150, .118), (.62, .142, .110), (.72, .130, .100), (.775, .098, .080), (.815, .066, .062)])
     ribs = lambda p, y, h: smax(cut(p) - .008 - .002 * np.cos(np.arctan2(p[0], p[2]) * 30), np.abs(p[1] - y) - h, .006)
@@ -286,7 +276,6 @@ FRIENDS = {
     'head_gaia': lambda: person(GAIA, lambda: curly_hair(hexc('#8a4a26'), hexc('#5c2c14'), 1.02, -.04, 2)),
     'head_bea': lambda: person(BEA, lambda: curly_hair(hexc('#432a1f'), hexc('#24140f'), 1.10, -.12, 5, 165)),
     'head_bandit': lambda: person(BANDIT, beanie, lift=.013, lashes=False),
-    'head_bandit_tired': lambda: person(BANDIT, lambda: beanie(False), eye_bags, lashes=False),
     'outfit_didi': lambda: pajama(DIDI, hexc('#2f5f8c'), hexc('#4d82b0'), None),
     'outfit_gaia': lambda: pajama(GAIA, hexc('#6a78c4'), hexc('#8d9ade'), hexc('#e9ecff')),
     'outfit_bea': lambda: pajama(BEA, hexc('#ef8aa0'), hexc('#f9b3c0'), hexc('#fff0f0'), short=True),

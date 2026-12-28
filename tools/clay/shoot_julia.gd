@@ -6,7 +6,7 @@ const SETS = {
 	"turn": [[0.0, "stand"], [0.75, "stand"], [PI / 2, "stand"], [PI, "stand"]],
 	"slide": [[0.0, "slide"], [0.9, "slide"], [PI / 2, "slide"], [-0.9, "cheer"]],
 	"outfits": [[0.0, "outfit_detective"], [0.35, "outfit_coral"], [0.35, "outfit_stripes"], [0.0, "outfit_pajama"]],
-	"cast": [[0.3, "didi"], [0.2, "gaia"], [-0.2, "bea"], [-0.3, "bandit_tired"]],
+	"cast": [[0.3, "didi"], [0.2, "gaia"], [-0.2, "bea"], [-0.3, "bandit"]],
 	"cast_back": [[2.6, "didi"], [2.6, "gaia"], [-0.4, "bandit"], [2.7, "bandit"]],
 	"faces": [[0.0, ["Eyes", "Brows", "Smile"]], [0.0, ["EyesShut", "BrowsUp", "Open"]], [0.0, ["Eyes", "BrowsUp", "Ooh"]], [0.0, ["Eyes", "BrowsSad", "Sad"]]],
 }

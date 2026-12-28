@@ -2,12 +2,12 @@
 
 importer="scene"
 type="PackedScene"
-path="res://.import/pillow.glb-634e6ba1419ede42e7595e71d54d3110.scn"
+path="res://.import/bed_bea.glb-bd4cbd03d3fcd894b9a7c5c6446736f6.scn"
 
 [deps]
 
-source_file="res://models/pillow.glb"
-dest_files=[ "res://.import/pillow.glb-634e6ba1419ede42e7595e71d54d3110.scn" ]
+source_file="res://models/bed_bea.glb"
+dest_files=[ "res://.import/bed_bea.glb-bd4cbd03d3fcd894b9a7c5c6446736f6.scn" ]
 
 [params]
 

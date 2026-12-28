@@ -325,7 +325,7 @@ MODELS = {
 
 
 # Peças chatas ou com desenho fino, que perderiam a pintura na malha leve
-KEEP = ('head', 'back', 'lasso', 'rope', 'mug', 'scrap', 'sheep', 'basketball', 'moon_lamp', 'terrain', 'puddle', 'oasis', 'pinwheel', 'flag', 'pad', 'patch', 'hole', 'cube', 'tent', 'julia', 'hat', 'outfit', 'clue', 'footprint', 'hand', 'sleep', 'thought', 'cross', 'rug', 'nightstand', 'toy_blocks', 'cat', 'owl', 'phone', 'pillow')
+KEEP = ('head', 'back', 'lasso', 'rope', 'scrap', 'basketball', 'moon_lamp', 'terrain', 'puddle', 'oasis', 'pinwheel', 'flag', 'pad', 'patch', 'hole', 'cube', 'tent', 'julia', 'hat', 'outfit', 'clue', 'footprint', 'hand', 'sleep', 'thought', 'cross', 'rug', 'nightstand', 'toy_blocks', 'cat', 'owl', 'phone')
 
 # O bandido aparece nas fases junto com a Júlia: ganha a versão leve, para o celular não carregar dois personagens pesados
 SMALL = ('head_bandit', 'outfit_bandit', 'back_sack')
