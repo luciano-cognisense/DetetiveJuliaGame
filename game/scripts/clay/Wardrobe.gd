@@ -15,6 +15,7 @@ const ITEMS = [
 	{"id": "hand_lantern", "slot": "hand", "stage": 1, "level": 4, "cell": Vector2(8, 5)},
 	{"id": "hat_straw", "slot": "head", "stage": 2, "level": 4, "cell": Vector2(10, 10)},
 	{"id": "hat_top", "slot": "head", "stage": 3, "level": 4, "cell": Vector2(10, 9)},
+	{"id": "hat_guard", "slot": "head", "stage": 4, "level": 5, "cell": Vector2(10, 7)},
 ]
 # O que ela veste ao abrir o jogo pela primeira vez
 const DEFAULT = {"outfit": "outfit_detective", "head": "hat"}

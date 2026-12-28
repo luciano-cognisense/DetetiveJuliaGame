@@ -13,6 +13,7 @@ from scipy.spatial import cKDTree
 
 from beach import BEACH
 from circus import CIRCUS
+from museum import MUSEUM
 from friends import FRIENDS
 from julia import JULIA
 from places import PLACES
@@ -322,7 +323,7 @@ MODELS = {
     **FRIENDS,
     **PLACES,
     **BEACH,
-    **CIRCUS,
+    **CIRCUS, **MUSEUM,
 }
 
 

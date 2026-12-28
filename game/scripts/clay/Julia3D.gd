@@ -18,7 +18,10 @@ const CAST = {
 	# O circo do Mundo 3. O palhaço começa sem o nariz ("hat_nose")
 	"clown": {"head": "head_clown", "wear": ["outfit_clown"], "size": 1.36, "head_size": 0.80},
 	"mage": {"head": "head_mage", "wear": ["outfit_mage", "back_cape", "hat_top"], "size": 1.36, "head_size": 0.76},
-	"acrobat": {"head": "head_acrobat", "wear": ["outfit_acrobat"]}}
+	"acrobat": {"head": "head_acrobat", "wear": ["outfit_acrobat"]},
+	# O museu do Mundo 4
+	"guard": {"head": "head_guard", "wear": ["outfit_guard", "hat_guard"], "size": 1.40, "head_size": 0.76},
+	"restorer": {"head": "head_restorer", "wear": ["outfit_restorer", "hand_brush"], "size": 1.36, "head_size": 0.76}}
 
 const HIP = Vector3(0.068, 0.47, 0.0)
 const SHOULDER = Vector3(0.118, 0.762, 0.0)

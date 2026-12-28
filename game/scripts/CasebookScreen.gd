@@ -3,7 +3,7 @@ extends Node
 # para rever quando quiser. A seta ao lado do título vira a página.
 
 
-const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd"), 3: preload("res://scripts/clay/Circus.gd")}
+const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd"), 3: preload("res://scripts/clay/Circus.gd"), 4: preload("res://scripts/clay/Museum.gd")}
 const CLUE_SPACING = 206.0
 const SCENE_SPACING = 122.0
 

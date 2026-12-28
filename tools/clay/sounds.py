@@ -120,13 +120,12 @@ def wander(t, speed, seed, floor=0.0):
 
 # ---------------------------------------------------------------- efeitos
 
-# Timbre de cada mundo: blocos de brinquedo, barril de madeira, tambor de circo no gelo e areia (no deserto os blocos são baús de madeira)
+# Timbre de cada mundo: blocos de brinquedo, barril de madeira, tambor de circo no gelo e louça de museu
 KNOCK = {
     1: ([392, 705, 1190, 1930], [42, 54, 70, 95], [0.55, 0.45, 0.30, 0.16]),
     2: ([235, 490, 840, 1330], [34, 46, 62, 85], [0.55, 0.50, 0.32, 0.15]),
     3: ([310, 1175, 2090, 3520], [30, 17, 24, 34], [0.60, 0.26, 0.15, 0.08]),
-    4: ([260, 470, 800, 1250], [60, 72, 90, 110], [0.40, 0.35, 0.22, 0.10])}
-WOOD = ([210, 455, 790, 1290], [30, 40, 55, 75], [0.55, 0.50, 0.32, 0.16])
+    4: ([420, 1010, 1690, 2840], [34, 26, 36, 52], [0.50, 0.34, 0.20, 0.10])}
 
 
 def bump(world, take):
@@ -140,13 +139,12 @@ def bump(world, take):
         size = rng.uniform(0.6, 1.4)
         tick = modes([freqs[1] * size * 1.6], [170], [1.0], 0.03)
         crumbs.append((0.05 + 0.024 * i + rng.uniform(0, 0.02), 0.10 * (1 - i / 7), tick))
-    grit = band(noise(int(0.12 * RATE), take), 900, 5200) * np.exp(-seconds(0.12) * 60) if world == 4 else np.zeros(10)
-    return mix(length, (0, 0.62, thud(520 * k, 215 * k, 0.16, 30, take, 2600)), (0, 1.15, ring), (0, 0.6, grit), *crumbs)
+    return mix(length, (0, 0.62, thud(520 * k, 215 * k, 0.16, 30, take, 2600)), (0, 1.15, ring), *crumbs)
 
 
 def push(world):
     """Tranco do bloco saindo do lugar."""
-    freqs, decays, gains = WOOD if world == 4 else KNOCK[world]
+    freqs, decays, gains = KNOCK[world]
     ring = modes([f * 0.82 for f in freqs], decays, gains, 0.3)
     return mix(0.34, (0, 0.6, thud(400, 170, 0.2, 24, 7, 2200)), (0, 1.1, ring), (0.03, 0.30, squish(0.26, 350, 1500, 8)))
 
@@ -168,8 +166,9 @@ def slide(world):
         blade = np.abs(loop_noise(t, hill(16, 0.6), 17))
         x = loop_noise(t, hill(2100, 0.75), 15) + 0.55 * loop_noise(t, hill(4700, 0.22), 16) * (0.4 + 0.9 * blade / blade.max())
     else:
-        grains = np.abs(loop_noise(t, hill(60, 0.8), 18)) ** 1.5
-        x = loop_noise(t, hill(3300, 0.65), 19) * (0.35 + 0.5 * grains / grains.max() * 2)
+        # Chão encerado: um deslizar macio com o cantar fininho da sola
+        sing = np.sin(2 * np.pi * 880 * s + 5 * np.sin(2 * np.pi * 1.5 * s) + 1.2 * np.sin(2 * np.pi * 11 * s))
+        x = loop_noise(t, hill(1700, 0.60), 19) + 0.16 * sing * wander(t, 5, 18, 0.0) ** 2 + 0.3 * loop_noise(t, hill(4200, 0.30), 20)
     return x * turn
 
 
@@ -292,6 +291,70 @@ def applause():
             out[i:i + len(x)] += x
             at += pace * rng.uniform(0.9, 1.1)
     return fade_out(out * np.interp(seconds(t), [0, 0.35, 2.2, t], [0.3, 1, 0.9, 0.2]), 0.7)
+
+
+def blip(f0, f1, t, wave=0.35):
+    """Uma sílaba do robô: um apito redondo que sobe ou desce."""
+    s = seconds(t)
+    f = f0 + (f1 - f0) * (s / t)
+    p = 2 * np.pi * np.cumsum(f) / RATE
+    return (np.sin(p) + wave * np.sin(3 * p) / 3 + 0.12 * np.sin(2 * p)) * np.sin(np.pi * np.minimum(s / t, 1)) ** 0.4
+
+
+def robot_beep():
+    """Bi-bup? O robô pergunta."""
+    return mix(0.62, (0, 0.8, blip(760, 780, 0.09)), (0.12, 0.8, blip(980, 960, 0.08)), (0.23, 1.0, blip(700, 1240, 0.26)))
+
+
+def robot_happy():
+    return mix(0.95, *[(0.105 * i, 0.9, blip(f, f * 1.03, 0.10)) for i, f in enumerate((784, 988, 1175, 1568))], (0.44, 1.0, blip(1320, 1580, 0.16)), (0.62, 0.9, blip(1580, 1180, 0.24)))
+
+
+def robot_scared():
+    """O susto: sobe num pulo e sai tremendo."""
+    s = seconds(0.7)
+    f = 1250 + 260 * np.sin(2 * np.pi * 13 * s) - 380 * s
+    p = 2 * np.pi * np.cumsum(f) / RATE
+    return mix(0.98, (0, 1.0, blip(520, 1700, 0.17)), (0.19, 0.75, attack((np.sin(p) + 0.15 * np.sin(3 * p)) * np.exp(-s * 2.6), 0.01)))
+
+
+def robot_sad():
+    return mix(1.0, (0, 0.9, blip(740, 690, 0.22)), (0.27, 0.9, blip(620, 570, 0.24)), (0.56, 1.0, blip(520, 330, 0.40)))
+
+
+def vacuum():
+    """O aspirador liga, trabalha e desliga."""
+    t = 2.4
+    s = seconds(t)
+    speed = np.interp(s, [0, 0.45, 1.75, t], [0.25, 1.0, 1.0, 0.2])
+    p = 2 * np.pi * np.cumsum(196 * speed) / RATE
+    motor = np.sin(p) + 0.5 * np.sin(2 * p + 0.4) + 0.28 * np.sin(3.01 * p) + 0.16 * np.sin(5 * p)
+    air = band(noise(len(s), 401), 700, 4200) * 0.9
+    return (0.55 * motor + air) * speed ** 1.5 * np.interp(s, [0, 0.1, 2.1, t], [0, 1, 1, 0])
+
+
+def snore():
+    """O vigia cochilando: ronca, e assobia ao soltar o ar."""
+    a, b = seconds(0.85), seconds(0.75)
+    rasp = np.maximum(0, np.sin(2 * np.pi * np.cumsum(np.interp(a, [0, 0.85], [27, 40])) / RATE)) ** 2
+    pull = band(noise(len(a), 411), 180, 1300) * rasp * np.sin(np.pi * a / 0.85) ** 0.7
+    p = 2 * np.pi * np.cumsum(np.interp(b, [0, 0.2, 0.75], [880, 1010, 640])) / RATE
+    push_ = (0.30 * np.sin(p) + 0.10 * band(noise(len(b), 412), 900, 3000)) * np.sin(np.pi * b / 0.75)
+    return mix(1.75, (0, 1.6, pull), (0.95, 0.7, push_))
+
+
+def scrape():
+    """A estátua andando: pedra pesada deslizando na cera."""
+    t = 1.5
+    s = seconds(t)
+    rub = np.abs(loop_noise(t, hill(19, 0.6), 421))
+    x = loop_noise(t, hill(330, 0.6), 422) + 0.45 * loop_noise(t, hill(1300, 0.5), 423)
+    return x * (0.45 + 0.6 * rub / rub.max()) * np.interp(s, [0, 0.2, 1.1, t], [0, 1, 1, 0])
+
+
+def twinkle():
+    """A piscadinha da estátua."""
+    return mix(1.2, *[(0.075 * i, 0.8 * 0.92 ** i, modes([f, f * 2.76], [7, 13], [1, 0.35], 0.9)) for i, f in enumerate((1568, 1976, 2349, 3136))])
 
 
 def hole_in():
@@ -651,19 +714,63 @@ def music_gallop():
     return song.render(1.1, 0.18, (1.0, 0.10))
 
 
-def music_desert():
-    song = Song(88, 64)
-    a = "F4:1 Gb4:0.5 A4:0.5 Bb4:1 A4:1 C5:1.5 Bb4:0.5 A4:2 Bb4:0.5 A4:0.5 Gb4:1 A4:1 Gb4:1 F4:3 -:1"
-    b = "C5:1 Db5:0.5 C5:0.5 Bb4:1 C5:1 Eb5:1.5 Db5:0.5 C5:2 Db5:0.5 C5:0.5 Bb4:1 A4:1 Gb4:1 A4:3 -:1"
-    for part, text in enumerate([a, b, a, "F5:1.5 Eb5:0.5 Db5:1 C5:1 Bb4:1 Db5:1 C5:2 A4:1 Bb4:0.5 A4:0.5 Gb4:2 F4:3 -:1"]):
-        song.tune(part * 16, text, "string", 0.34, 0.15, seed=part)
-    for bar in range(16):
-        root = ["F3", "F3", "Gb3", "F3"][bar % 4]
-        song.tune(bar * 4, "%s:1.5 C4:1 %s:1.5" % (root, root) if root == "F3" else "Gb3:1.5 Db4:1 Gb3:1.5", "string", 0.20, -0.3, seed=70 + bar)
-        # Tamborzinho de barro
-        for beat, tone, gain in ((0, 170, 0.16), (1.5, 300, 0.07), (2, 210, 0.11), (3, 300, 0.08), (3.5, 300, 0.05)):
-            song.add(bar * 4 + beat, thud(tone * 1.7, tone, 0.16, 26, 99), gain, -0.1)
-    return song.render(1.8, 0.28)
+MUSEUM = {"Em": ("E3 B2", "G4 B4 E5"), "Am": ("A2 E3", "A4 C5 E5"), "B7": ("B2 F#3", "A4 D#5 F#5"), "C": ("C3 G2", "G4 C5 E5"), "G": ("G2 D3", "G4 B4 D5"), "D": ("D3 A2", "F#4 A4 D5"), "F#": ("F#2 C3", "A4 C5 E5")}
+
+
+def music_museum():
+    """Mundo 4: anda, para e escuta, como quem brinca de estátua. No fim de cada frase a música congela, e só o relógio bate."""
+    song = Song(98, 128)
+    chords = "Em Em Am Em F# B7 Em B7 Em Em Am Em F# B7 Em Em G D Em Em C G F# B7 Em Em Am Em F# B7 Em B7"
+    for bar, name in enumerate(chords.split()):
+        bass, chord = MUSEUM[name]
+        frozen = bar % 4 == 3
+        for beat, k in ((0, 0),) if frozen else ((0, 0), (1.5, 0), (2, 1), (3.5, 1)):
+            song.add(bar * 4 + beat, note(note_hz(bass.split()[k]), 1.2, "string"), 0.32 if beat in (0, 2) else 0.16, -0.15)
+        for beat in () if frozen else (1, 3):
+            for i, n in enumerate(chord.split()):
+                song.add(bar * 4 + beat + 0.02 * i, note(note_hz(n), 0.30, "marimba"), 0.066, 0.35 - 0.2 * i)
+        if frozen:
+            # Tique-taque do relógio grande
+            for beat in (1, 2, 3):
+                song.add(bar * 4 + beat, modes([1250 if beat % 2 else 960, 2700], [60, 90], [1, 0.4], 0.12), 0.070, -0.35)
+        elif bar % 2:
+            song.add(bar * 4 + 3, snap(2300 + bar), 0.045, 0.3)
+    a = "E5:.5 -:.5 G5:.5 F#5:.5 E5:1 B4:1 E5:.5 -:.5 G5:.5 A5:.5 B5:2 C6:1 B5:.5 A5:.5 G5:1 A5:1 B5:.5 -:3.5"
+    b = "A5:.5 -:.5 C6:.5 B5:.5 A5:1 E5:1 F#5:1 A5:.5 F#5:.5 D#5:2 E5:1 G5:1 F#5:.5 E5:.5 D#5:1 F#5:.5 -:3.5"
+    c = "A5:.5 -:.5 C6:.5 B5:.5 A5:1 E5:1 F#5:1 A5:.5 F#5:.5 D#5:1 B4:1 E5:1 G5:.5 F#5:.5 E5:2 E5:.5 -:3.5"
+    d = "D5:1 G5:1 B5:1.5 A5:.5 A5:1 F#5:1 D5:2 G5:1 F#5:.5 E5:.5 B5:1 G5:1 E5:.5 -:3.5"
+    e = "C5:1 E5:1 G5:1.5 A5:.5 B5:1 G5:1 D5:2 A5:1 G5:.5 F#5:.5 E5:1 C5:1 D#5:.5 -:3.5"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.26, 1), (16, b, "marimba", 0.26, 2), (32, a, "bell", 0.18, 3), (48, c, "bell", 0.18, 4), (64, d, "kalimba", 0.28, 5), (80, e, "kalimba", 0.28, 6), (96, a, "marimba", 0.26, 7), (112, b, "bell", 0.18, 8)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(2.3, 0.34, (1.0, 0.14))
+
+
+def music_robot_chase():
+    """Mundo 4, na sala do espaço: o tema do museu ligado na tomada. Um motorzinho de colcheias e os apitos do robô."""
+    song = Song(152, 96)
+    chords = "Em Em Am Em F# B7 Em B7 Em Em Am Em F# B7 Em Em G D Em Em C G F# B7"
+    for bar, name in enumerate(chords.split()):
+        bass, chord = MUSEUM[name]
+        low, high = [note_hz(n) for n in bass.split()]
+        for half in range(8):
+            song.add(bar * 4 + half * 0.5, note((low, low, high, low, low * 2, low, high, low)[half], 0.42, "string"), 0.22 if half % 2 == 0 else 0.13, -0.15)
+            song.add(bar * 4 + half * 0.5, band(noise(900, 2500 + bar * 8 + half), 3800, 9000) * np.exp(-np.arange(900) / 150), 0.046 if half % 2 else 0.024, 0.3)
+        for beat in (0, 2):
+            song.add(bar * 4 + beat, thud(165, 75, 0.14, 28, seed=2700 + bar), 0.12)
+        for beat in (1.5, 3.5):
+            for i, n in enumerate(chord.split()):
+                song.add(bar * 4 + beat, note(note_hz(n), 0.22, "marimba"), 0.060, 0.35 - 0.2 * i)
+        if bar % 4 == 3:
+            for i, n in enumerate(("E6", "B5", "E6")):
+                song.add(bar * 4 + 2.5 + i * 0.5, blip(note_hz(n), note_hz(n) * 1.02, 0.10), 0.045, -0.45)
+    a = "E5:.5 B4:.5 E5:.5 G5:.5 F#5:.5 E5:.5 B5:1 G5:.5 F#5:.5 E5:.5 G5:.5 B5:2 C6:.5 B5:.5 A5:.5 B5:.5 C6:.5 A5:.5 E5:1 G5:.5 F#5:.5 E5:1 -:2"
+    b = "A5:.5 F#5:.5 C5:.5 F#5:.5 A5:1 C6:1 B5:.5 A5:.5 F#5:.5 A5:.5 D#5:2 E5:.5 G5:.5 B5:.5 G5:.5 E5:1 B4:1 D#5:.5 F#5:.5 A5:1 -:2"
+    c = "A5:.5 F#5:.5 C5:.5 F#5:.5 A5:1 C6:1 B5:.5 A5:.5 F#5:.5 A5:.5 D#5:2 E5:.5 G5:.5 B5:.5 E6:.5 D6:.5 B5:.5 G5:.5 F#5:.5 E5:1 B4:1 -:2"
+    d = "B5:1 G5:.5 B5:.5 D6:1 B5:1 A5:1 F#5:.5 A5:.5 D5:1 F#5:1 G5:.5 A5:.5 B5:.5 G5:.5 E5:1 B4:1 E5:.5 F#5:.5 G5:1 -:2"
+    e = "C6:1 G5:.5 C6:.5 E6:1 C6:1 B5:1 G5:.5 B5:.5 D5:1 G5:1 A5:.5 C6:.5 E6:.5 C6:.5 A5:.5 F#5:.5 E5:.5 C5:.5 D#5:.5 F#5:.5 B5:1 -:2"
+    for start, text, voice, gain, seed in ((0, a, "marimba", 0.25, 1), (16, b, "marimba", 0.25, 2), (32, a, "bell", 0.17, 3), (48, c, "bell", 0.17, 4), (64, d, "kalimba", 0.26, 5), (80, e, "kalimba", 0.26, 6)):
+        song.tune(start, text, voice, gain, 0.12, seed=seed)
+    return song.render(1.1, 0.18, (1.0, 0.10))
 
 
 def music_theme():
@@ -782,7 +889,13 @@ def ambience(kind):
     if kind == "snow":
         # Noite de neve: vento fino e, de vez em quando, um sininho no varal de luzes
         return breeze(640, 340, 0.16) + 0.5 * room(scatter(t, 9, 341, jingle), 1.8, 0.5)
-    return breeze(850, 340, 0.12)
+    # Museu à noite: o relógio grande no eco do salão, um estalo de madeira e o ar parado
+    beats = np.zeros(int(t * RATE))
+    for i in range(int(t)):
+        tick = modes([820 if i % 2 else 640, 1900], [70, 120], [1.0, 0.4], 0.09)
+        beats[int(i * RATE):int(i * RATE) + len(tick)] += tick
+    creak = lambda rng: mix(0.5, *[(0.05 * i + rng.uniform(0, 0.02), 0.5, modes([rng.uniform(240, 420), rng.uniform(700, 1100)], [60, 90], [1, 0.4], 0.08)) for i in range(rng.integers(3, 7))])
+    return 0.45 * breeze(300, 360) + 1.0 * room(beats, 2.2, 0.8) + 0.45 * room(scatter(t, 5, 361, creak), 2.4, 0.7)
 
 
 # ---------------------------------------------------------------- saída
@@ -793,9 +906,10 @@ EFFECTS = {
     "hole_in": (hole_in, -7), "hole_out": (hole_out, -7), "wind": (wind, -9), "drag": (drag, -10), "new_item": (new_item, -8), "treasure": (treasure, -8), "lose": (lose, -7), "title": (title, -11),
     "quack": (quack, -6), "bark": (bark, -8), "growl": (growl, -12), "splash": (splash, -10), "bike_bell": (bike_bell, -13),
     "boing": (boing, -9), "crunch": (crunch, -9), "honk": (honk, -8), "drumroll": (drumroll, -9), "applause": (applause, -10),
+    "robot_beep": (robot_beep, -12), "robot_happy": (robot_happy, -12), "robot_scared": (robot_scared, -11), "robot_sad": (robot_sad, -12), "vacuum": (vacuum, -13), "snore": (snore, -10), "scrape": (scrape, -10), "twinkle": (twinkle, -11),
     "step_room": (lambda: step("room"), -8), "slide_away": (slide_away, -10), "step_grass": (lambda: step("grass"), -8), "step_crystal": (lambda: step("crystal"), -8)}
 for _w in KNOCK:
-    EFFECTS["slide_%d" % _w] = (lambda w=_w: slide(w), {1: -12, 2: -12, 3: -13, 4: -11}[_w])
+    EFFECTS["slide_%d" % _w] = (lambda w=_w: slide(w), {1: -12, 2: -12, 3: -13, 4: -13}[_w])
     EFFECTS["push_%d" % _w] = (lambda w=_w: push(w), -7)
     for _t in (1, 2, 3):
         EFFECTS["bump_%d_%d" % (_w, _t)] = (lambda w=_w, t=_t: bump(w, t), -5)
@@ -804,9 +918,9 @@ for _k in ("Bronze", "Silver", "Gold"):
 
 LONG = {
     "theme": (music_theme, -22),
-    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_shore, -25), "chase_2": (music_dog_chase, -25), "stage_3": (music_circus, -25), "chase_3": (music_gallop, -25), "stage_4": (music_desert, -25),
+    "stage_1": (music_room, -25), "chase": (music_chase, -25), "stage_2": (music_shore, -25), "chase_2": (music_dog_chase, -25), "stage_3": (music_circus, -25), "chase_3": (music_gallop, -25), "stage_4": (music_museum, -25), "chase_4": (music_robot_chase, -25),
     "ambience_room": (lambda: ambience("room"), -38), "ambience_sea": (lambda: ambience("sea"), -35), "ambience_night": (lambda: ambience("night"), -36),
-    "ambience_circus": (lambda: ambience("circus"), -37), "ambience_snow": (lambda: ambience("snow"), -36), "ambience_desert": (lambda: ambience("desert"), -36)}
+    "ambience_circus": (lambda: ambience("circus"), -37), "ambience_snow": (lambda: ambience("snow"), -36), "ambience_museum": (lambda: ambience("museum"), -37)}
 
 
 def ffmpeg(*args, data=None):

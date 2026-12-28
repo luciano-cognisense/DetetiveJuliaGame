@@ -1,7 +1,7 @@
 extends SceneTree
 # Joga um mundo inteiro como um jogador novo: abre o jogo, vê a abertura, vence as 24 fases pelo caminho mais curto que
 # passa pelo que elas escondem, vê as cenas no meio, dá o palpite, chega ao final e passa pelo caderno e pelo armário. Começa sempre com um save vazio, na memória.
-# Nos Mundos 2 e 3, começa com os casos anteriores resolvidos e as medalhas todas de prata.
+# Nos Mundos 2, 3 e 4, começa com os casos anteriores resolvidos e as medalhas todas de prata.
 #   cd game && godot_headless --path . -s ../tools/tests/walk_screens.gd [--stage=2]
 
 class NoFile:
@@ -21,7 +21,8 @@ class Swipe:
 const WORLDS = {
 	1: {"item": "hand_lantern", "suspects": ["cat", "owl"], "guess": "guess"},
 	2: {"item": "hat_straw", "suspects": ["seagull", "crab"], "guess": "guess_2"},
-	3: {"item": "hat_top", "suspects": ["rabbit", "acrobat"], "guess": "guess_3"}}
+	3: {"item": "hat_top", "suspects": ["rabbit", "acrobat"], "guess": "guess_3"},
+	4: {"item": "hat_guard", "suspects": ["robot", "guard"], "guess": "guess_4"}}
 
 var _wait = 0
 var _failures = 0
@@ -72,10 +73,11 @@ func _idle(delta):
 			_next()
 		2:
 			_check("Jogar leva aos mundos", _shown() == "StageSelectionScreen")
-			current_scene._on_StageButton_pressed(_stage + 1)
+			if _stage < 4:
+				current_scene._on_StageButton_pressed(_stage + 1)
 			_next()
 		3:
-			_check("mundo %d trancado" % (_stage + 1), _shown() == "StageSelectionScreen")
+			_check("mundo %d trancado" % (_stage + 1) if _stage < 4 else "o último mundo está na tela", _shown() == "StageSelectionScreen")
 			current_scene._on_StageButton_pressed(_stage)
 			_next()
 		4:
@@ -125,7 +127,8 @@ func _idle(delta):
 			current_scene._viewing = false
 			_check("o caderno abre no caso certo", current_scene._case == _stage)
 			var next = _stage + 1
-			_check("o caso resolvido abre o próximo mundo, se já existe", root.get_node("DataService")._get_stage_enabled(next) == root.get_node("LevelService").is_ready(next))
+			if _stage < 4:
+				_check("o caso resolvido abre o próximo mundo, se já existe", root.get_node("DataService")._get_stage_enabled(next) == root.get_node("LevelService").is_ready(next))
 			var page = 2 if _stage == 1 else _stage - 1
 			current_scene._on_Page_pressed(page)
 			_check("a seta vira a página", current_scene._case == page)

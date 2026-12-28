@@ -14,11 +14,14 @@ const SHOTS = {
 	"card3": [Vector2(640, 1600), "_card_3"], "circus_opening": [Vector2(910, 480), "_scene"], "circus_backstage": [Vector2(910, 480), "_scene"], "circus_yard": [Vector2(910, 480), "_scene"], "circus_lake": [Vector2(910, 480), "_scene"], "circus_ending": [Vector2(910, 480), "_scene"],
 	"clue_7": [Vector2(1260, 840), "_clue_7"], "clue_8": [Vector2(1260, 840), "_clue_8"], "clue_9": [Vector2(1260, 840), "_clue_9"], "suspect_mage": [Vector2(600, 600), "_suspect"], "suspect_rabbit": [Vector2(600, 600), "_suspect"], "suspect_acrobat": [Vector2(600, 600), "_suspect"],
 	"hat_top": [Vector2(500, 500), "_item"], "clue_carrot": [Vector2(500, 500), "_item"], "clue_slipper": [Vector2(500, 500), "_item"], "clue_scarf": [Vector2(500, 500), "_item"],
+	"card4": [Vector2(640, 1600), "_card_4"], "museum_opening": [Vector2(910, 480), "_scene"], "museum_egypt": [Vector2(910, 480), "_scene"], "museum_dinos": [Vector2(910, 480), "_scene"], "museum_space": [Vector2(910, 480), "_scene"], "museum_ending": [Vector2(910, 480), "_scene"],
+	"clue_10": [Vector2(1260, 840), "_clue_10"], "clue_11": [Vector2(1260, 840), "_clue_11"], "clue_12": [Vector2(1260, 840), "_clue_12"], "suspect_guard": [Vector2(600, 600), "_suspect"], "suspect_restorer": [Vector2(600, 600), "_suspect"], "suspect_robot": [Vector2(600, 600), "_suspect"],
+	"hat_guard": [Vector2(500, 500), "_item"], "clue_trail": [Vector2(500, 500), "_item"], "clue_brush": [Vector2(500, 500), "_item"], "clue_socket": [Vector2(500, 500), "_item"],
 	"clue_1": [Vector2(1260, 840), "_clue_1"],
 	"outfit_detective": [Vector2(500, 500), "_outfit"], "outfit_pajama": [Vector2(500, 500), "_outfit"], "outfit_coral": [Vector2(500, 500), "_outfit"], "outfit_stripes": [Vector2(500, 500), "_outfit"],
 	"hat": [Vector2(500, 500), "_item"], "hand_lantern": [Vector2(500, 500), "_item"], "clue": [Vector2(500, 500), "_item"], "clue_sleep": [Vector2(500, 500), "_item"], "clue_scrap": [Vector2(500, 500), "_item"], "logo/photo": [Vector2(1500, 1100), "_logo"]}
 # O instante de cada cena que vira o quadrinho do caderno
-const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4, "boot_opening": 2.4, "boot_rocks": 3.4, "boot_lady": 7.4, "boot_dog": 5.2, "boot_ending": 10.8, "circus_opening": 7.4, "circus_backstage": 4.9, "circus_yard": 6.0, "circus_lake": 5.0, "circus_ending": 24.8}
+const MOMENTS = {"opening": 7.0, "scene_2": 7.6, "scene_3": 7.0, "scene_4": 9.6, "ending": 10.4, "boot_opening": 2.4, "boot_rocks": 3.4, "boot_lady": 7.4, "boot_dog": 5.2, "boot_ending": 10.8, "circus_opening": 7.4, "circus_backstage": 4.9, "circus_yard": 6.0, "circus_lake": 5.0, "circus_ending": 24.8, "museum_opening": 5.2, "museum_egypt": 9.8, "museum_dinos": 5.9, "museum_space": 7.9, "museum_ending": 28.6}
 # letra, x, y, z, escala, inclinação, giro
 const LETTERS = [
 	["D_small", -1.62, 1.28, 0.1, 0.58, 0.14, 0.1], ["E_small", -1.14, 1.38, 0.1, 0.58, 0.08, 0.0], ["T_small", -0.68, 1.45, 0.1, 0.58, 0.05, 0.0], ["E_small", -0.22, 1.47, 0.1, 0.58, 0.0, 0.0],
@@ -115,10 +118,28 @@ func _card_3(_name):
 	circus.camera.look_at_from_position(Vector3(0.0, 1.6, 5.2), Vector3(0.0, 1.28, 0.0), Vector3.UP)
 
 
+func _museum(place):
+	var museum = load("res://scripts/clay/Museum.gd").new()
+	_view.add_child(museum)
+	museum.build("story", place)
+	museum.set_process(false)
+	return museum
+
+
+# A dama de mármore no meio do salão, saindo do lugar dela
+func _card_4(_name):
+	var museum = _museum(0)
+	_prop(museum, "spot", Vector3(-0.42, 0, -0.45), 0.0, 1.1)
+	_prop(museum, "statue_lady", Vector3(0.15, 0, 0.25), -0.12, 1.25)
+	museum.add_child(_kit.piece("statue_lady", Vector3(0.15, 0, 0.25), -0.12, 1.25, "Eyes", _kit.character_material()))
+	museum.camera.fov = 40.0
+	museum.camera.look_at_from_position(Vector3(0.0, 1.7, 5.4), Vector3(0.0, 1.42, 0.0), Vector3.UP)
+
+
 # Fundo transparente, com a luz de estúdio
 func _studio(from, to, fov):
 	_view.transparent_bg = true
-	_kit.set_mood(4, 1)
+	_kit.set_mood(_kit.STUDIO, 1)
 	var lights = _kit.lights(20)
 	lights.get_child(1).free()
 	lights.get_child(0).rotation_degrees = Vector3(-40, -32, 0)
@@ -157,7 +178,7 @@ func _outfit(name):
 func _item(name):
 	_studio(Vector3(0, 0.0 if name.begins_with("clue") else 0.9, 4.2), Vector3(), 13.0)
 	var stand = Spatial.new()
-	stand.rotation.y = {"hat": -0.3, "hat_straw": -0.3, "hat_top": 0.0, "hand_lantern": 1.05}.get(name, -0.15)
+	stand.rotation.y = {"hat": -0.3, "hat_straw": -0.3, "hat_top": 0.0, "hat_guard": -0.1, "hand_lantern": 1.05}.get(name, -0.15)
 	var piece = _kit.piece(name, Vector3(), 0.0, 1.0, "Mesh", _kit.character_material())
 	var box = piece.mesh.get_aabb()
 	var size = 0.8 / max(box.size.x, max(box.size.y, box.size.z))
@@ -271,6 +292,37 @@ func _clue_9(_name):
 	circus.camera.look_at_from_position(Vector3(0.5, 2.0, 3.9), Vector3(0.38, 0.50, 0.1), Vector3.UP)
 
 
+# Pista 1 das estátuas: o rastro que brilha na cera
+func _clue_10(_name):
+	var museum = _museum(1)
+	museum.add_trail(Vector3(0.35, 0, 1.15), Vector3(1.9, 0, -0.9), 6, 1.25)
+	_actor(museum, null, Vector3(-0.40, 0, 0.1), 0.65, [Vector2(0.55, 0.3), Vector2(0.25, 1.0)], ["Eyes", "BrowsUp", "Ooh"], "hand_magnifier")
+	museum.camera.fov = 30.0
+	museum.camera.look_at_from_position(Vector3(0.55, 2.3, 3.9), Vector3(0.45, 0.48, 0.1), Vector3.UP)
+
+
+# Pista 2: o tufo de escova, preso no canto da base de uma estátua
+func _clue_11(_name):
+	var museum = _museum(1)
+	_prop(museum, "statue_cat", Vector3(1.10, 0, 0.0), -0.2, 1.0)
+	var tuft = _prop(museum, "tuft", Vector3(0.80, 0.10, 0.42), 0.0, 1.15)
+	tuft.rotation.z = 0.3
+	_actor(museum, null, Vector3(-0.20, 0, 0.15), 0.75, [Vector2(0.3, 0.1), Vector2(0.25, 1.0)], ["Eyes", "BrowsBrave", "Smile"], "hand_magnifier")
+	museum.camera.fov = 30.0
+	museum.camera.look_at_from_position(Vector3(0.5, 1.6, 3.7), Vector3(0.42, 0.60, 0.1), Vector3.UP)
+
+
+# Pista 3: a tomada, com marcas de rodinhas no chão
+func _clue_12(_name):
+	var museum = _museum(2)
+	var plug = _prop(museum, "socket", Vector3(1.15, 0.38, -2.62), 0.0, 1.5)
+	plug.translation.y = 0.36
+	museum.add_trail(Vector3(1.15, 0, -2.15), Vector3(0.95, 0, -0.35), 5, 1.15)
+	_actor(museum, null, Vector3(0.02, 0, -1.35), 0.95, [Vector2(0.55, 0.3), Vector2(0.25, 1.0)], ["Eyes", "BrowsUp", "Ooh"], "hand_magnifier")
+	museum.camera.fov = 30.0
+	museum.camera.look_at_from_position(Vector3(0.75, 1.9, 2.2), Vector3(0.68, 0.55, -1.6), Vector3.UP)
+
+
 func _prop(room, model, position, turn, size):
 	var piece = _kit.piece(model, position, turn, size, "Mesh", _kit.model_material(model))
 	room.add_child(piece)
@@ -299,6 +351,22 @@ func _beam(room, position):
 
 # Os suspeitos da tela de palpite
 func _suspect(name):
+	if name in ["suspect_guard", "suspect_restorer"]:
+		_studio(Vector3(0.3, 1.2, 5.0), Vector3(0, 0.93, 0), 23.0)
+		var who = load("res://scripts/clay/Julia3D.gd").new(name.substr(8))
+		who.idle_facing = 0.25
+		who.mood = ["Eyes", "Brows", "Smile"]
+		_view.add_child(who)
+		who.freeze([Vector2(0.4, 0.05), Vector2(0.35, 0.6)])
+		return
+	if name == "suspect_robot":
+		_studio(Vector3(0.3, 1.0, 5.0), Vector3(0, 0.42, 0), 12.5)
+		var robot = load("res://scripts/clay/Robot3D.gd").new()
+		robot.facing = 0.3
+		robot.hold("duster")
+		_view.add_child(robot)
+		robot.freeze()
+		return
 	if name in ["suspect_mage", "suspect_acrobat"]:
 		var tall = 1.0 if name == "suspect_mage" else 0.62
 		_studio(Vector3(0.3, 1.2, 5.0), Vector3(0, tall, 0), 25.0 if name == "suspect_mage" else 16.0)

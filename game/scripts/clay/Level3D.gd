@@ -7,6 +7,7 @@ const Terrain = preload("res://scripts/clay/Terrain.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
 const Dog3D = preload("res://scripts/clay/Dog3D.gd")
 const Rabbit3D = preload("res://scripts/clay/Rabbit3D.gd")
+const Robot3D = preload("res://scripts/clay/Robot3D.gd")
 const Scenery = preload("res://scripts/clay/Scenery.gd")
 const Ambience = preload("res://scripts/clay/Ambience.gd")
 const TRAIL_SHADER = preload("res://shaders/clay_trail.shader")
@@ -15,9 +16,9 @@ const TRAIL_LIFE = 2.6
 # Sulco e beirada do rastro, conforme o chão de cada mundo
 const TRAIL_COLORS = {
 	1: [Color(0.80, 0.76, 1.0, 0.42), Color(1.0, 0.97, 0.80, 0.70)], 2: [Color(0.80, 0.95, 1.0, 0.34), Color(1.0, 1.0, 1.0, 0.62)],
-	3: [Color(0.62, 0.80, 0.98, 0.40), Color(1.0, 1.0, 1.0, 0.85)], 4: [Color(0.66, 0.42, 0.10, 0.36), Color(1.0, 0.92, 0.62, 0.55)]}
-# Cor dos farelos de cada pedra. Nos Mundos 2 e 3 ela muda com o lugar (ClayKit.look)
-const CRUMBS = {1: Color("ffd23c"), 4: Color("c67a40")}
+	3: [Color(0.62, 0.80, 0.98, 0.40), Color(1.0, 1.0, 1.0, 0.85)], 4: [Color(0.62, 0.72, 0.98, 0.34), Color(1.0, 0.98, 0.86, 0.72)]}
+# Cor dos farelos de cada pedra. Nos outros mundos ela muda com o lugar (ClayKit.look)
+const CRUMBS = {1: Color("ffd23c")}
 # A fase em que quem foge fica encurralado
 const LAST_CHASE = 24
 const PITCH = 57.0
@@ -45,10 +46,10 @@ var _cells = {}
 var _occupied = []
 var _end_cell
 var _treat
-# Na perseguição, quem espera na chegada é o bandido (no Mundo 2, o cachorro com a bota; no 3, o coelho com a cenoura).
+# Na perseguição, quem espera na chegada é o bandido (no Mundo 2, o cachorro com a bota; no 3, o coelho com a cenoura; no 4, o robô do museu).
 # Ele pula para o platô quando a Júlia chega perto
 var _bandit
-# O cachorro ou o coelho: as poses têm os mesmos nomes
+# O cachorro, o coelho ou o robô: as poses têm os mesmos nomes
 var _dog
 var _refuge
 var _dodge = 0.0
@@ -176,17 +177,17 @@ func _ground(cell):
 
 # Pegadas no chão, na última casa antes da chegada: o bandido, ou o cachorro, passou por ali.
 # No Mundo 2 elas só existem onde alguém já viu a bota sumir, e na água não ficam marcas. No 3, só do lado de fora:
-# as sapatilhas no pátio e o coelho no lago
+# as sapatilhas no pátio e o coelho no lago. No 4, o rastro brilhante do robô nas duas últimas salas
 func _build_footprints():
 	if not ClayKit.has_places(_stage) or (_stage != 1 and ClayKit.place < 2):
 		return
-	var model = {1: "footprint", 2: "pawprint", 3: "bunnyprint" if is_chase() else "slipperprint"}[_stage]
+	var model = {1: "footprint", 2: "pawprint", 3: "bunnyprint" if is_chase() else "slipperprint", 4: "wheelprint"}[_stage]
 	for step in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 		if _cells.get(_end_cell - step, true) or _tile_name(_end_cell - step) == "Wall":
 			continue
 		var side = Vector2(-step.y, step.x)
 		for i in range(4):
-			var at = _end_cell + Vector2(0.5, 0.5) - step * (1.45 - 0.48 * i) + side * (0.17 if i % 2 else -0.17)
+			var at = _end_cell + Vector2(0.5, 0.5) - step * (1.45 - 0.48 * i) + side * ((0.17 if i % 2 else -0.17) if _stage != 4 else 0.0)
 			if i < 3:
 				_scenery.put(model, Vector3(at.x, 0.005 if _stage == 1 else 0.02, at.y), atan2(step.x, step.y), 0.62 if _stage == 1 else 0.85, "Mesh", ClayKit.model_material(model))
 
@@ -272,10 +273,10 @@ func _build_objects():
 			var root = Spatial.new()
 			root.translation = _to_world(wind.position)
 			root.rotation.y = -wind.direction.angle()
-			# Cata-vento deitado, com a seta na frente: a Júlia passa por cima
-			var wheel = ClayKit.piece("pinwheel", Vector3(-0.12, 0, 0), 0.0, 1.1)
+			# Cata-vento (no museu, um ventilador) deitado, com a seta na frente: a Júlia passa por cima
+			var wheel = ClayKit.piece("fan" if _stage == 4 else "pinwheel", Vector3(-0.12, 0, 0), 0.0, 1.1)
 			root.add_child(wheel)
-			var arrow = ClayKit.piece("pinwheel", Vector3(), 0.0, 1.35, "Arrow")
+			var arrow = ClayKit.piece("fan" if _stage == 4 else "pinwheel", Vector3(), 0.0, 1.35 if _stage != 4 else 1.1, "Arrow")
 			root.add_child(arrow)
 			_wheels.append(wheel)
 			_arrows.append(arrow)
@@ -289,9 +290,9 @@ func is_chase():
 # O bandido fica na chegada até a Júlia encostar, e o esconderijo dele é o platô livre mais perto
 func _build_bandit():
 	_treat.visible = false
-	if _stage in [2, 3]:
-		_dog = Dog3D.new() if _stage == 2 else Rabbit3D.new()
-		_dog.hold("boot" if _stage == 2 else "carrot")
+	if _stage != 1:
+		_dog = {2: Dog3D, 3: Rabbit3D, 4: Robot3D}[_stage].new()
+		_dog.hold({2: "boot", 3: "carrot", 4: "duster"}[_stage])
 		_bandit = _dog
 	else:
 		_bandit = Julia3D.new("bandit")
@@ -373,11 +374,11 @@ func _flee(delta, direction):
 	_bandit.visible = _escape < 2.1
 
 
-# Na chegada, um soninho (ou a lupa, nos Mundos 2 e 3) espera a Júlia e uma bandeirinha marca o lugar de longe
+# Na chegada, um soninho (ou a lupa, do Mundo 2 em diante) espera a Júlia e uma bandeirinha marca o lugar de longe
 func _build_goal():
 	_treat = Spatial.new()
 	_treat.translation = Vector3(_end_cell.x + 0.5, 0, _end_cell.y + 0.5)
-	if _stage in [2, 3]:
+	if _stage != 1:
 		var glass = ClayKit.piece("magnifier", Vector3(-0.12, 0.10, 0), 0.0, 0.78, "Mesh", ClayKit.material(Color.white, 0.6))
 		_treat.add_child(glass)
 	else:
@@ -389,7 +390,7 @@ func _build_goal():
 	# De preferência onde a bandeira não esconda o tabuleiro
 	_scenery.prepare(_cells, _size, _occupied)
 	var spots = [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 2), Vector2(1, 2), Vector2(-1, 0), Vector2(1, 0), Vector2.DOWN]
-	var flag = {2: "flag_sea", 3: "flag_circus"}.get(_stage, "flag")
+	var flag = {2: "flag_sea", 3: "flag_circus", 4: "flag_museum"}.get(_stage, "flag")
 	for i in range(spots.size()):
 		var foot = _end_cell + spots[i] + Vector2(0.5, 0.5) - spots[i] * 0.08
 		if _scenery.fits(flag, foot, 1.0, i < 7):
@@ -525,7 +526,7 @@ func _drop_crumbs(direction):
 		color = ClayKit.look(_stage).get("crumb", CRUMBS.get(_stage))
 	else:
 		# Um bloco que não saiu do lugar
-		color = {2: Color("dcecf5"), 3: Color("8a5fd0"), 4: Color("b79a72")}.get(_stage, ClayKit.look(_stage)["side_2"])
+		color = {2: Color("dcecf5"), 3: Color("8a5fd0"), 4: Color("c23a4a")}.get(_stage, ClayKit.look(_stage)["side_2"])
 	_crumbs.material_override = ClayKit.material(color)
 	_crumbs.translation = _to_world(_player.position) + Vector3(direction.x * 0.45, 0.35, direction.y * 0.45)
 	_crumbs.direction = Vector3(-direction.x * 0.7, 1.0, -direction.y * 0.7)

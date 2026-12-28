@@ -39,7 +39,7 @@ func _idle(_delta):
 func _build():
 	var kit = root.get_node("ClayKit")
 	kit.low_detail = false
-	kit.set_mood(4, 1)
+	kit.set_mood(kit.STUDIO, 1)
 	var stage = kit.lights(20.0)
 	stage.get_child(1).environment.background_color = Color("f3e7d3")
 	root.add_child(stage)

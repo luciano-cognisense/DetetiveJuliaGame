@@ -23,14 +23,14 @@ const SIZES = {
 	"coco_cart": [0.82, 0.62, 1.75], "parasol": [0.76, 0.76, 1.55], "beach_ball": [0.3, 0.3, 0.55], "surfboard": [0.36, 0.24, 1.3], "bucket": [0.42, 0.34, 0.42], "stall": [1.45, 0.86, 2.5], "flag_sea": [0.3, 0.2, 1.3],
 	"popcorn": [0.6, 0.38, 1.4], "balloons": [0.44, 0.3, 1.66], "pins": [0.34, 0.26, 0.65], "unicycle": [0.42, 0.22, 0.95], "cannon": [0.66, 0.4, 1.0], "spotlight": [0.34, 0.34, 1.2], "bleachers": [1.3, 0.6, 1.2],
 	"mirror": [0.58, 0.28, 1.4], "rack": [0.68, 0.28, 1.28], "poster": [0.42, 0.36, 1.2], "wagon": [1.1, 0.75, 1.38], "sled": [0.7, 0.4, 0.36], "snow_bush": [0.56, 0.36, 0.55], "reeds": [0.4, 0.26, 0.75], "flag_circus": [0.3, 0.2, 1.3],
+	"cordon": [0.68, 0.16, 0.82], "easel": [0.46, 0.38, 1.3], "info_sign": [0.3, 0.22, 1.05], "mural": [0.66, 0.24, 1.5], "sarcophagus": [0.92, 0.42, 0.66], "dino": [1.5, 0.42, 2.1], "big_fern": [0.55, 0.5, 0.72], "dig_kit": [0.42, 0.28, 0.7],
+	"big_rocket": [0.5, 0.5, 1.9], "saturn": [0.56, 0.5, 1.15], "telescope": [0.5, 0.45, 1.3], "satellite": [0.74, 0.26, 1.4], "flag_museum": [0.3, 0.2, 1.3],
 	"pebble": [0.35, 0.3, 0.2], "pebble_snow": [0.35, 0.3, 0.2]}
 
 # modelo, quantos, escala, giro máximo, perto do tabuleiro?
 const SETS = {
 	1: [["bed", 1, 1.05, 0.12, false], ["shelf", 2, 1.0, 0.08, false], ["nightstand", 3, 1.0, 0.25, true], ["rug", 2, 1.0, 0.5, false], ["teddy", 2, 1.0, 0.5, true],
 		["ball_star", 3, 1.0, PI, false], ["duck", 2, 1.0, 0.7, false], ["toy_car", 2, 1.0, 0.8, false], ["books", 4, 1.0, 0.9, false]],
-	4: [["tent", 1, 1.0, 0.4, false], ["torch", 3, 1.0, 0.4, true], ["oasis", 1, 1.15, 0.6, false], ["palm", 4, 1.0, PI, false], ["camel", 1, 0.95, 0.4, true], ["bones", 1, 1.0, 0.5, false], ["pots", 2, 1.0, 0.6, true],
-		["cactus", 4, 0.9, 0.6, false], ["barrel_cactus", 5, 1.0, 0.8, true], ["grass", 6, 1.0, 0.6, false], ["pebble", 6, 1.0, PI, false]],
 }
 # Os mundos com história têm um conjunto para cada lugar (ClayKit.PLACES). Nenhum usa os obstáculos do mesmo lugar
 const PLACE_SETS = {
@@ -51,8 +51,14 @@ const PLACE_SETS = {
 		[["bleachers", 2, 1.0, 0.06, false], ["cannon", 1, 1.05, 0.5, false], ["popcorn", 2, 1.0, 0.3, true], ["balloons", 3, 1.0, 0.8, true], ["spotlight", 4, 1.0, 0.4, true], ["unicycle", 3, 1.0, 0.7, false], ["pins", 7, 1.0, 0.8, false]],
 		[["rack", 3, 1.05, 0.25, false], ["mirror", 2, 1.05, 0.2, false], ["poster", 3, 1.05, 0.25, true], ["armchair", 1, 1.0, 0.3, false], ["spotlight", 3, 1.0, 0.4, true], ["unicycle", 2, 1.0, 0.7, false], ["balloons", 2, 1.0, 0.8, false], ["pins", 5, 1.0, 0.8, false]],
 		[["tent", 1, 1.35, 0.15, false], ["wagon", 3, 1.0, 0.12, false], ["streetlamp", 4, 1.0, 0.6, true], ["popcorn", 1, 1.0, 0.3, false], ["tree_snow", 4, 0.95, PI, false], ["sled", 2, 1.15, 0.6, true], ["snow_bush", 7, 1.0, 0.7, false], ["grass_frozen", 7, 1.0, 0.6, false], ["flower_winter", 5, 1.0, 0.6, false]],
-		[["tree_snow", 9, 1.0, PI, false], ["sled", 1, 1.15, 0.6, true], ["bench", 1, 1.0, 0.3, false], ["streetlamp", 2, 1.0, 0.6, true], ["snow_bush", 6, 1.0, 0.7, false], ["reeds", 8, 1.1, 0.8, true], ["grass_frozen", 7, 1.0, 0.6, false], ["flower_winter", 4, 1.0, 0.6, false]]]}
-const HALOS = {"streetlamp": [Color("ffc766"), 5.2, 0.62], "house": [Color("ffb04c"), 3.4, 0.24], "house_2": [Color("ffb04c"), 3.4, 0.24], "lights": [Color("ffc766"), 3.6, 0.30], "torch": [Color("ff8a2e"), 3.6, 0.55], "mushroom": [Color("28c7e9"), 2.4, 0.42], "mushroom_pink": [Color("f05cd0"), 2.4, 0.38],
+		[["tree_snow", 9, 1.0, PI, false], ["sled", 1, 1.15, 0.6, true], ["bench", 1, 1.0, 0.3, false], ["streetlamp", 2, 1.0, 0.6, true], ["snow_bush", 6, 1.0, 0.7, false], ["reeds", 8, 1.1, 0.8, true], ["grass_frozen", 7, 1.0, 0.6, false], ["flower_winter", 4, 1.0, 0.6, false]]],
+	# No museu nenhuma estátua, coluna ou pedestal enfeita: são o bloco e os obstáculos
+	4: [
+		[["easel", 4, 1.0, 0.4, true], ["bench", 3, 1.0, 0.2, false], ["cordon", 6, 1.0, 0.15, false], ["info_sign", 3, 1.0, 0.3, true], ["spotlight", 4, 1.0, 0.4, true]],
+		[["mural", 2, 1.0, 0.12, false], ["sarcophagus", 2, 1.0, 0.25, false], ["torch", 4, 1.0, 0.4, true], ["palm", 4, 0.95, PI, false], ["camel", 1, 0.95, 0.4, true], ["info_sign", 2, 1.0, 0.3, true], ["cordon", 2, 1.0, 0.15, false]],
+		[["dino", 1, 1.05, 0.12, false], ["palm", 3, 0.95, PI, false], ["big_fern", 9, 1.0, PI, false], ["dig_kit", 3, 1.05, 0.6, true], ["info_sign", 2, 1.0, 0.3, true], ["bush", 6, 1.0, 0.8, false], ["cordon", 2, 1.0, 0.15, false]],
+		[["big_rocket", 2, 1.0, 0.5, false], ["saturn", 3, 1.0, 0.5, false], ["telescope", 3, 1.05, 0.7, true], ["satellite", 3, 1.0, 0.3, true], ["info_sign", 2, 1.0, 0.3, true], ["ball_star", 2, 1.0, PI, false], ["cordon", 2, 1.0, 0.15, false]]]}
+const HALOS = {"saturn": [Color("ffb86a"), 2.6, 0.26], "satellite": [Color("66b4ff"), 2.4, 0.24], "streetlamp": [Color("ffc766"), 5.2, 0.62], "house": [Color("ffb04c"), 3.4, 0.24], "house_2": [Color("ffb04c"), 3.4, 0.24], "lights": [Color("ffc766"), 3.6, 0.30], "torch": [Color("ff8a2e"), 3.6, 0.55], "mushroom": [Color("28c7e9"), 2.4, 0.42], "mushroom_pink": [Color("f05cd0"), 2.4, 0.38],
 	"nightstand": [Color("ffc05c"), 4.2, 0.42], "tent": [Color("ffa04a"), 3.4, 0.32], "wagon": [Color("ffb04c"), 3.0, 0.24], "mirror": [Color("ffe0a0"), 3.0, 0.34], "spotlight": [Color("fff0b4"), 3.0, 0.34], "cart": [Color("9d8cff"), 3.2, 0.34], "crystal_blue": [Color("5a62ff"), 2.4, 0.3], "crystal_pink": [Color("d05cf0"), 2.4, 0.3]}
 
 var _flames = []

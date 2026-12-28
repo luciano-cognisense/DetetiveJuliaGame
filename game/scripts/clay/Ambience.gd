@@ -1,5 +1,5 @@
 extends Spatial
-# O ar de cada mundo: pó de sono, respingos do mar, brilhos do circo, neve, poeira, gaivotas e morcegos.
+# O ar de cada mundo: pó de sono, respingos do mar, brilhos do circo, neve, poeira do museu e gaivotas.
 
 
 # Bichinhos que voam: [onde a asa se prende, batidas por segundo, pressa]
@@ -30,12 +30,9 @@ func build(stage, mood, area, amount = 1.0):
 				var snow = _particles(int(60 * amount), 7.0, area, Vector3(0.25, -1, 0.1), 0.75, _ball(0.045), _plain(Color(1, 1, 1, 0.9)))
 				snow.scale_amount_random = 0.6
 		4:
-			var streak = QuadMesh.new()
-			streak.size = Vector2(1.5, 0.035)
-			var dust = _particles(int(16 * amount), 5.0, area, Vector3(1, -0.05, 0.05), 3.2, streak, _plain(Color(1.0, 0.95, 0.8, 0.30)))
-			dust.rotation_degrees.x = -50
-			var grains = _particles(int(26 * amount), 6.0, area, Vector3(1, -0.15, 0.1), 2.0, _ball(0.03), _plain(Color("ffe9b0").linear_interpolate(mood["sky"], 0.3)))
-			grains.scale_amount_random = 0.6
+			# A poeira que brilha na luz dos museus; na sala do espaço ela vira estrelinha
+			_fireflies(area, Color("ffe9b8") if ClayKit.place < 3 else Color("9fd8ff"), int(12 * amount))
+			_fireflies(area, Color("b8ccff") if ClayKit.place < 3 else Color("d8b8ff"), int(8 * amount))
 
 
 func _particles(amount, lifetime, area, direction, speed, mesh, material):

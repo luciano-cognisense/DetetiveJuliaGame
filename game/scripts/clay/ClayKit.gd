@@ -24,14 +24,15 @@ const STAGES = {
 		"top": Color("9c2430"), "top_2": Color("b5303a"), "side": Color("d8453d"), "side_2": Color("fff0d2"), "floor": Color("9fd3ee"), "hole": Color("241a3c"),
 		"floor_gloss": 0.80, "bricks": false, "ice": true, "stars": true, "reflection": 0.26, "crumb": Color("ffc935"),
 		"rock": "tub", "pebble": "", "patch": "patch_sawdust", "cube": "cube_magic"},
-	4: { # Sandy Deserts
-		"top": Color("d99a2b"), "top_2": Color("e8b550"), "side": Color("c98632"), "side_2": Color("f0c06a"), "floor": Color("f7c948"), "hole": Color("9a6a1c"),
-		"floor_gloss": 0.2, "bricks": false, "reflection": 0.0,
-		"rock": "rock_sand", "pebble": "pebble", "patch": "patch_grass", "cube": "cube_chest"},
+	4: { # As Estátuas que Andam: o chão de mármore do museu, encerado demais, e os platôs de carpete azul
+		"top": Color("2f4c9c"), "top_2": Color("3c5fb4"), "side": Color("cfc4b4"), "side_2": Color("fbf3e2"), "floor": Color("e9e0d2"), "hole": Color("1c1a3a"),
+		"floor_gloss": 0.80, "bricks": false, "checker": true, "reflection": 0.24, "crumb": Color("3f74c8"),
+		"rock": "amphora", "pebble": "", "patch": "patch_velvet", "cube": "cube_statue"},
 }
 
 # O que muda em cada lugar da história. Mundo 1: quarto da Júlia, casa da Didi, casa da Gaia e as ruas.
-# Mundo 2: deque, pedras, calçadão e a praia. Mundo 3: picadeiro, bastidores, pátio de neve e o lago congelado
+# Mundo 2: deque, pedras, calçadão e a praia. Mundo 3: picadeiro, bastidores, pátio de neve e o lago congelado.
+# Mundo 4: as salas do museu (estátuas, Egito, dinossauros e espaço)
 const PLACES = {
 	1: [
 		{},
@@ -47,9 +48,14 @@ const PLACES = {
 		{},
 		{"top": Color("1f6a70"), "top_2": Color("2a7f80"), "side": Color("a8653a"), "side_2": Color("e2ad6c"), "floor": Color("b4cdf2"), "stars": false, "crumb": Color("f0709a"), "rock": "hatboxes", "patch": "patch_rug"},
 		{"top": Color("dfeaf8"), "top_2": Color("f4f9ff"), "side": Color("8fb4dc"), "side_2": Color("e2effc"), "floor": Color("7fbce6"), "stars": false, "reflection": 0.22, "crumb": Color("b97f45"), "rock": "logs", "patch": "patch_snow"},
-		{"top": Color("d3e2f6"), "top_2": Color("eef5ff"), "side": Color("7f9fd2"), "side_2": Color("d6e6fa"), "floor": Color("5a9fd8"), "stars": false, "reflection": 0.28, "crumb": Color("7f86a6"), "rock": "snow_rock", "patch": "patch_snow"}]}
+		{"top": Color("d3e2f6"), "top_2": Color("eef5ff"), "side": Color("7f9fd2"), "side_2": Color("d6e6fa"), "floor": Color("5a9fd8"), "stars": false, "reflection": 0.28, "crumb": Color("7f86a6"), "rock": "snow_rock", "patch": "patch_snow"}],
+	4: [
+		{},
+		{"top": Color("e0ac5e"), "top_2": Color("ecc27a"), "side": Color("b97a3e"), "side_2": Color("e8b468"), "floor": Color("3f9f9c"), "checker": false, "tiles": true, "floor_gloss": 0.70, "reflection": 0.18, "crumb": Color("e0b060"), "rock": "pyramid_gold", "patch": "patch_reed"},
+		{"top": Color("3f8a4a"), "top_2": Color("57a552"), "side": Color("7d5534"), "side_2": Color("b98650"), "floor": Color("dcb078"), "checker": false, "planks": true, "floor_gloss": 0.70, "reflection": 0.18, "crumb": Color("e8dcb8"), "rock": "dino_egg", "patch": "patch_moss"},
+		{"top": Color("6a4fc0"), "top_2": Color("7d63d2"), "side": Color("4a3a9c"), "side_2": Color("a894f4"), "floor": Color("2f3a8c"), "checker": false, "galaxy": true, "floor_gloss": 0.82, "reflection": 0.26, "crumb": Color("c0aeea"), "rock": "meteor", "patch": "patch_moon"}]}
 
-# O clima muda a cada 6 fases: manhã, tarde, pôr do sol e noite (nas cavernas, a cor dos cristais).
+# A luz muda a cada 6 fases. Esta é a neutra, do estúdio das fotos.
 # sun/sky_light/ground_light: cores das luzes; turn: direção do sol; glow: força de lâmpadas e cogumelos
 const DAY = [
 	{"sun": Color("ffd08c"), "energy": 0.70, "turn": Vector3(-28, -62, 0), "sky_light": Color("9cb8ea"), "ground_light": Color("a07c5c"), "ambient": 0.74, "shadow": Color(0.10, 0.09, 0.22), "glow": 0.0},
@@ -74,19 +80,23 @@ const SHOWTIME = [
 	{"sun": Color("ffd6a0"), "energy": 0.64, "turn": Vector3(-46, -40, 0), "sky_light": Color("a4a0de"), "ground_light": Color("a8705c"), "ambient": 0.70, "shadow": Color(0.10, 0.05, 0.18), "glow": 0.85},
 	{"sun": Color("ffd9b8"), "energy": 0.58, "turn": Vector3(-36, 44, 0), "sky_light": Color("93a4ea"), "ground_light": Color("7a78b4"), "ambient": 0.70, "shadow": Color(0.06, 0.06, 0.20), "glow": 0.95},
 	{"sun": Color("d3dcff"), "energy": 0.60, "turn": Vector3(-46, 38, 0), "sky_light": Color("8b9cf0"), "ground_light": Color("6a66ae"), "ambient": 0.70, "shadow": Color(0.04, 0.05, 0.18), "glow": 1.0}]
+# Mundo 4: a noite no museu. Cada sala tem a sua luz, e a do espaço é quase só a das estrelas
+const MUSEUM = [
+	{"sun": Color("ffe6bc"), "energy": 0.66, "turn": Vector3(-46, -40, 0), "sky_light": Color("a4aeea"), "ground_light": Color("a08072"), "ambient": 0.70, "shadow": Color(0.08, 0.06, 0.20), "glow": 0.8},
+	{"sun": Color("ffd79c"), "energy": 0.68, "turn": Vector3(-46, -40, 0), "sky_light": Color("b0a4d4"), "ground_light": Color("b07c50"), "ambient": 0.70, "shadow": Color(0.14, 0.07, 0.14), "glow": 0.85},
+	{"sun": Color("ffe8b4"), "energy": 0.62, "turn": Vector3(-42, 42, 0), "sky_light": Color("92bcc4"), "ground_light": Color("8a7850"), "ambient": 0.70, "shadow": Color(0.05, 0.09, 0.14), "glow": 0.85},
+	{"sun": Color("dcd6ff"), "energy": 0.62, "turn": Vector3(-46, 38, 0), "sky_light": Color("9a96f4"), "ground_light": Color("6a5cb4"), "ambient": 0.74, "shadow": Color(0.04, 0.03, 0.18), "glow": 1.0}]
 const SKIES = {
 	1: [Color("2a1f4f"), Color("33203f"), Color("1f2850"), Color("1b2450")],
 	2: [Color("9edcf0"), Color("8fd8ee"), Color("9ad8f2"), Color("a6def2")],
 	3: [Color("4a1a2a"), Color("1f3a48"), Color("2b3a78"), Color("1f2b62")],
-	4: [Color("fde9bd"), Color("fbe3a0"), Color("f59a62"), Color("2b2f63")],
+	4: [Color("26305e"), Color("4a3040"), Color("20403c"), Color("1a1a4c")],
 }
-# À noite o chão muda um pouco de cor, para a luz azul não deixar a areia verde
-const NIGHT_WASH = {4: [Color("a49cec"), 0.60]}
 # Cores que ligam as duas pontas de cada túnel (a terceira precisa contrastar com o chão do mundo).
 # No Mundo 3 os túneis são as cartolas da mágica, e a cor fica na fita
 const PAIR_COLORS = {
 	3: [Color("ff5d5d"), Color("3fc1ff"), Color("ffd13d"), Color("6fe06a"), Color("ffffff"), Color("ff9340"), Color("b45cff")],
-	4: [Color("ff4f5e"), Color("2fa8ff"), Color("a44df0"), Color("3fcf5a"), Color("ffffff"), Color("20243c"), Color("ff86d0")],
+	4: [Color("ff4f5e"), Color("4fc4ff"), Color("ffd13d"), Color("3fcf5a"), Color("ffffff"), Color("ff9a3c"), Color("ff86d0")],
 }
 # Peças que mexem com o vento ou brilham: [brilho, balanço, pano]
 const SPECIAL = {
@@ -152,12 +162,15 @@ func has_places(stage):
 	return PLACES.has(stage)
 
 
-# Troca a luz do mundo inteiro. "time": 0 manhã, 1 tarde, 2 pôr do sol, 3 noite
+# Luz neutra, para fotografar cartões e figurinhas
+const STUDIO = 0
+
+
+# Troca a luz do mundo inteiro. "time": o lugar da história, de 0 a 3. O mundo STUDIO é a luz branca das fotos
 func set_mood(stage, time):
 	place = time if PLACES.has(stage) else 0
-	mood = {1: NIGHT, 2: SEASIDE, 3: SHOWTIME}.get(stage, DAY)[time].duplicate()
-	mood["sky"] = SKIES[stage][time]
-	mood["wash"] = NIGHT_WASH[stage] if time == 3 and NIGHT_WASH.has(stage) else [Color.white, 0.0]
+	mood = {1: NIGHT, 2: SEASIDE, 3: SHOWTIME, 4: MUSEUM}.get(stage, DAY)[time].duplicate()
+	mood["sky"] = SKIES[stage][time] if SKIES.has(stage) else Color.white
 	_materials.clear()
 	_halos.clear()
 	_scene_materials.clear()
@@ -193,8 +206,10 @@ func model_material(model, part = "Mesh"):
 	if SPECIAL.has(model):
 		var s = SPECIAL[model]
 		return material(Color.white, 0.35, 0.0, s[0] * mood["glow"], s[1], s[2])
-	if model == "clown_nose":
+	if model in ["clown_nose", "sticker"]:
 		return material(Color.white, 0.8)
+	if model == "wheelprint":
+		return material(Color.white, 0.9, 0.0, 0.35)
 	if model in ["puddle", "oasis", "tide_pool"]:
 		return material(Color.white, 0.9)
 	return material()
@@ -300,13 +315,12 @@ func terrain_material(stage, raw = 0.0, changes = {}):
 		s[key] = changes[key]
 	var m = ShaderMaterial.new()
 	m.shader = TERRAIN_SHADER
-	var wash = mood["wash"]
 	m.set_shader_param("detail", DETAIL)
-	m.set_shader_param("top_color", s["top"].linear_interpolate(wash[0], wash[1]))
-	m.set_shader_param("top_color_2", s["top_2"].linear_interpolate(wash[0], wash[1]))
-	m.set_shader_param("side_color", s["side"].linear_interpolate(wash[0], wash[1]))
-	m.set_shader_param("side_color_2", s["side_2"].linear_interpolate(wash[0], wash[1]))
-	m.set_shader_param("floor_color", s["floor"].linear_interpolate(wash[0], wash[1]))
+	m.set_shader_param("top_color", s["top"])
+	m.set_shader_param("top_color_2", s["top_2"])
+	m.set_shader_param("side_color", s["side"])
+	m.set_shader_param("side_color_2", s["side_2"])
+	m.set_shader_param("floor_color", s["floor"])
 	m.set_shader_param("floor_gloss", s["floor_gloss"])
 	m.set_shader_param("bricks", 1.0 if s["bricks"] else 0.0)
 	m.set_shader_param("planks", 1.0 if s.get("planks", false) else 0.0)
@@ -315,6 +329,8 @@ func terrain_material(stage, raw = 0.0, changes = {}):
 	m.set_shader_param("water", 1.0 if s.get("water", false) else 0.0)
 	m.set_shader_param("tiles", 1.0 if s.get("tiles", false) else 0.0)
 	m.set_shader_param("ripples", 1.0 if s.get("ripples", false) else 0.0)
+	m.set_shader_param("checker", 1.0 if s.get("checker", false) else 0.0)
+	m.set_shader_param("galaxy", 1.0 if s.get("galaxy", false) else 0.0)
 	m.set_shader_param("ice", 1.0 if s.get("ice", false) else 0.0)
 	m.set_shader_param("raw", raw)
 	m.set_shader_param("thumbs", 0.0 if s.get("stars", false) else 0.6)

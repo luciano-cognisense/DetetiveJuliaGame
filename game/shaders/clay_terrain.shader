@@ -44,6 +44,9 @@ uniform float tiles = 0.0;
 uniform float ripples = 0.0;
 // Mundo 3: gelo riscado pelos patins
 uniform float ice = 0.0;
+// Mundo 4: o mármore xadrez do salão e o chão de estrelas da sala do espaço
+uniform float checker = 0.0;
+uniform float galaxy = 0.0;
 
 // Marcas de polegar no topo dos platôs (mais fundas na neve)
 uniform float thumbs = 0.6;
@@ -199,6 +202,40 @@ void fragment() {
 		}
 		float s = clamp(marks, 0.0, 1.0) * floor_mask;
 		col = mix(col, mix(frozen, vec3(0.97, 0.99, 1.0), s * 0.75), floor_mask);
+		push *= mix(1.0, 0.45, floor_mask);
+	}
+	if (checker > 0.5 && floor_mask > 0.0) {
+		// Placas de mármore em xadrez, com veios e uma junta fina
+		vec2 b = world_pos.xz + relief.xy * 0.012;
+		vec2 id = floor(b);
+		vec2 f = fract(b) - 0.5;
+		float dark = mod(id.x + id.y, 2.0);
+		float tone = fract(sin(dot(id, vec2(12.99, 78.23))) * 437.5);
+		vec2 q = b + tone * 7.0;
+		float vein = 1.0 - smoothstep(0.02, 0.16, abs(sin(q.x * 2.6 + 1.6 * sin(q.y * 2.3 + tone * 6.0) + q.y * 1.3)));
+		vec3 stone = mix(col * vec3(1.02, 1.0, 0.97), col * vec3(0.60, 0.63, 0.78), dark);
+		stone = mix(stone, mix(vec3(0.62, 0.58, 0.66), vec3(0.72, 0.74, 0.84), dark), vein * 0.40);
+		float groove = max(smoothstep(0.475, 0.5, abs(f.x)), smoothstep(0.475, 0.5, abs(f.y)));
+		col = mix(col, stone * (1.0 - 0.30 * groove), floor_mask);
+		push *= mix(1.0, 0.45, floor_mask);
+	}
+	if (galaxy > 0.5 && floor_mask > 0.0) {
+		// O céu pintado no chão: manchas de nebulosa e estrelas de vários tamanhos
+		vec2 p = world_pos.xz;
+		float cloud = 0.5 + 0.5 * sin(p.x * 0.55 + 1.9 * sin(p.y * 0.47 + 0.6)) * sin(p.y * 0.62 + 1.7 * sin(p.x * 0.35));
+		vec3 deep = mix(col * vec3(0.80, 0.80, 0.95), col * vec3(1.55, 1.15, 1.35), cloud * cloud);
+		float shine = 0.0;
+		for (int i = 0; i < 2; i++) {
+			float k = float(i);
+			vec2 g = p * (1.15 + 0.95 * k) + k * 3.7;
+			vec2 id = floor(g);
+			vec3 h = fract(sin(vec3(dot(id, vec2(12.99, 78.23)), dot(id, vec2(39.35, 11.14)), dot(id, vec2(73.16, 52.24)))) * 437.5);
+			vec2 q = fract(g) - 0.5 - (h.xy - 0.5) * 0.7;
+			// Estrelinha de quatro pontas
+			float d = pow(abs(q.x), 0.6) + pow(abs(q.y), 0.6);
+			shine += (1.0 - smoothstep(0.17, 0.26, d / (0.55 + 0.6 * h.z))) * step(0.35, h.z);
+		}
+		col = mix(col, mix(deep, vec3(1.0, 0.93, 0.70), clamp(shine, 0.0, 1.0) * 0.72), floor_mask);
 		push *= mix(1.0, 0.45, floor_mask);
 	}
 	col = mix(col, vec3(0.21, 0.19, 0.17), raw);

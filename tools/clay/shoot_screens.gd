@@ -1,7 +1,7 @@
 extends SceneTree
 # Passeia pelas telas do jogo e fotografa cada uma. Usa um save de mentira, na memória.
 #   godot --path . --resolution 1600x720 -s ../tools/clay/shoot_screens.gd [--stage=2] [--only=splash,level_1] [--no-ink]
-# "--stage=2" e "--stage=3" fotografam os outros mundos (as cenas deles: boot_opening@6.5, circus_yard@5.0...).
+# "--stage=2", "--stage=3" e "--stage=4" fotografam os outros mundos (as cenas deles: boot_opening@6.5, circus_yard@5.0...).
 # As fotos saem em tools/clay/cards/screen_<nome>.png
 
 const SCREENS = {"splash": "SplashScreen", "stages": "StageSelectionScreen", "stages_open": "StageSelectionScreen", "levels": "LevelSelectionScreen", "closet": "CollectionScreen", "casebook": "CasebookScreen",
@@ -73,8 +73,8 @@ func _open(name):
 	for clue in casebook.clues_of(_stage):
 		clues.append(clue["id"])
 	data.game_data["scenes_seen"] = [casebook.SCENES[_stage][0]]
-	# Para chegar aos Mundos 2 e 3, os casos anteriores já foram resolvidos
-	for before in range(1, 3 if name == "stages_open" else _stage):
+	# Para chegar aos Mundos 2, 3 e 4, os casos anteriores já foram resolvidos
+	for before in range(1, 4 if name == "stages_open" else _stage):
 		data.game_data["levels_status"]["stage_%d" % before]["level_24"]["max_medal_obtained"] = "Silver"
 	if name == "casebook":
 		data.game_data["clues"] = clues

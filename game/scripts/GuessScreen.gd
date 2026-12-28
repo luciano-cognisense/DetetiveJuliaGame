@@ -1,10 +1,10 @@
 extends Node
-# Antes do flagrante, o jogador dá um palpite: quem é o ladrão de sono? Quem pegou a bota? Quem levou o nariz? As pistas já achadas ajudam a pensar.
+# Antes do flagrante, o jogador dá um palpite: quem é o ladrão de sono? Quem pegou a bota? Quem levou o nariz? Quem mexe nas estátuas? As pistas já achadas ajudam a pensar.
 # Não há resposta errada: qualquer escolha segue para a cena que revela tudo.
 
 
-const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd"), 3: preload("res://scripts/clay/Circus.gd")}
-const SUSPECTS = {1: ["cat", "bandit", "owl"], 2: ["seagull", "dog", "crab"], 3: ["mage", "rabbit", "acrobat"]}
+const ROOMS = {1: preload("res://scripts/clay/Room.gd"), 2: preload("res://scripts/clay/Beach.gd"), 3: preload("res://scripts/clay/Circus.gd"), 4: preload("res://scripts/clay/Museum.gd")}
+const SUSPECTS = {1: ["cat", "bandit", "owl"], 2: ["seagull", "dog", "crab"], 3: ["mage", "rabbit", "acrobat"], 4: ["guard", "restorer", "robot"]}
 const SUSPECT_SPACING = 212.0
 const CLUE_SPACING = 134.0
 # Quanto tempo a escolha fica em destaque antes da cena
@@ -19,7 +19,7 @@ func _ready():
 	var room = ROOMS[_case].new()
 	add_child(room)
 	room.build("menu", 2)
-	Sound.set_tracks([{1: "ambience_room", 2: "ambience_sea", 3: "ambience_snow"}[_case], "stage_%d" % _case], 0.6)
+	Sound.set_tracks([{1: "ambience_room", 2: "ambience_sea", 3: "ambience_snow", 4: "ambience_museum"}[_case], "stage_%d" % _case], 0.6)
 	ScreenFrame.corner($Back, ScreenFrame.LEFT)
 	var clues = Casebook.clues_of(_case)
 	for i in range(clues.size()):

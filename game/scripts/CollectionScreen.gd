@@ -4,9 +4,9 @@ extends Node
 
 const Room = preload("res://scripts/clay/Room.gd")
 const Julia3D = preload("res://scripts/clay/Julia3D.gd")
-const COLUMNS = 4
-const SPACING = Vector2(101, 112)
-const SIZE = 0.44
+const COLUMNS = 5
+const SPACING = Vector2(81, 106)
+const SIZE = 0.38
 
 var _room = Room.new()
 var _buttons = []
